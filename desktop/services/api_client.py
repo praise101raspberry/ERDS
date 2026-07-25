@@ -66,3 +66,13 @@ class APIClient:
 
         response.raise_for_status()
         return response.json()
+
+    def get_map_incidents(self):
+        response = requests.get(
+            f"{self.base_url}/map/incidents",
+            headers=self._headers()
+        )
+
+        response.raise_for_status()
+
+        return response.json()

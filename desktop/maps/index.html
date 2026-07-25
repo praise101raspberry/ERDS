@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <title>ERDS Live Dispatch Map</title>
+
+    <link rel="stylesheet" href="leaflet/leaflet.css">
+    <script src="leaflet/leaflet.js"></script>
+
+    <style>
+
+        html,
+        body {
+
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: Arial, Helvetica, sans-serif;
+
+        }
+
+        #map {
+
+            width: 100%;
+            height: 100%;
+
+        }
+
+        .leaflet-popup-content {
+
+            font-size: 14px;
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<script>
+
+//////////////////////////////////////////////////////////////
+// ERDS Live Dispatch Map
+//////////////////////////////////////////////////////////////
+
+// Create Map
+const map = L.map("map").setView(
+    [-25.7479, 28.2293], // Pretoria
+    13
+);
+
+// OpenStreetMap Tiles
+L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap Contributors"
+    }
+).addTo(map);
+
+// Scale
+L.control.scale().addTo(map);
+
+// Headquarters
+L.marker([-25.7479, 28.2293])
+    .addTo(map)
+    .bindPopup(
+        "<b>🏢 ERDS Headquarters</b><br>Pretoria Control Centre"
+    );
+
+// Layer containing all incidents
+const incidentLayer = L.layerGroup().addTo(map);
+
+//////////////////////////////////////////////////////////////
+// Called from Python
+//////////////////////////////////////////////////////////////
+
+function updateIncidents(incidents) {
+
+    console.log("==================================");
+    console.log("Updating map...");
+    console.log("Incidents:", incidents.length);
+    console.log("==================================");
+
+    // Remove old markers
+    incidentLayer.clearLayers();
+
+    incidents.forEach((incident, index) => {
+
+        // Spread markers slightly for testing
+        const lat = incident.lat + (index * 0.002);
+        const lng = incident.lng + (index * 0.002);
+
+        let colour = "blue";
+
+        switch (incident.priority) {
+
+            case "Critical":
+                colour = "red";
+                break;
+
+            case "High":
+                colour = "orange";
+                break;
+
+            case "Medium":
+                colour = "gold";
+                break;
+
+            case "Low":
+                colour = "green";
+                break;
+
+        }
+
+        const marker = L.circleMarker(
+            [lat, lng],
+            {
+                radius: 10,
+                color: colour,
+                fillColor: colour,
+                fillOpacity: 0.9,
+                weight: 2
+            }
+        );
+
+        marker.bindPopup(`
+            <b>🚨 ${incident.title}</b><br><br>
+
+            <b>Incident:</b>
+            ${incident.incident_number}<br>
+
+            <b>Priority:</b>
+            ${incident.priority}<br>
+
+            <b>Status:</b>
+            ${incident.status}
+        `);
+
+        marker.addTo(incidentLayer);
+
+    });
+
+}
+
+//////////////////////////////////////////////////////////////
+// Temporary test data
+//////////////////////////////////////////////////////////////
+
+updateIncidents([
+    {
+        id: 1,
+        incident_number: "TEST-001",
+        title: "Medical Emergency",
+        priority: "Critical",
+        status: "New",
+        lat: -25.7479,
+        lng: 28.2293
+    },
+    {
+        id: 2,
+        incident_number: "TEST-002",
+        title: "Vehicle Accident",
+        priority: "High",
+        status: "Assigned",
+        lat: -25.7500,
+        lng: 28.2250
+    },
+    {
+        id: 3,
+        incident_number: "TEST-003",
+        title: "Crime",
+        priority: "Medium",
+        status: "En Route",
+        lat: -25.7550,
+        lng: 28.2350
+    }
+]);
+</script>
+
+</body>
+</html>

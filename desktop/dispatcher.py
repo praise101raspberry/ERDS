@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QStackedWidget,
 )
 from PyQt6.QtCore import Qt
+from pages.map import MapPage   
 
 from pages.dashboard import DashboardPage
 from pages.incidents import IncidentsPage
@@ -53,10 +54,12 @@ class DispatcherWindow(QMainWindow):
             "Dashboard",
             "Incidents",
             "Dispatch",
+            "Map",
             "Responders",
             "Vehicles",
             "Reports",
-            "Settings"
+            "Settings",
+
         ])
 
         self.navigation.setCurrentRow(0)
@@ -66,10 +69,9 @@ class DispatcherWindow(QMainWindow):
         self.pages = QStackedWidget()
 
         dashboard = DashboardPage()
-
-        dashboard = DashboardPage()
         incidents = IncidentsPage()
         dispatch = DispatchPage()
+        map_page = MapPage()
         responders = RespondersPage()
         vehicles = VehiclesPage()
         reports = ReportsPage()
@@ -78,13 +80,14 @@ class DispatcherWindow(QMainWindow):
         self.pages.addWidget(dashboard)
         self.pages.addWidget(incidents)
         self.pages.addWidget(dispatch)
+        self.pages.addWidget(map_page)
         self.pages.addWidget(responders)
         self.pages.addWidget(vehicles)
         self.pages.addWidget(reports)
         self.pages.addWidget(settings)
 
-        layout.addWidget(self.navigation)
-        layout.addWidget(self.pages)
+        layout.addWidget(self.navigation, 1)
+        layout.addWidget(self.pages, 5)
 
         central_widget.setLayout(layout)
 
@@ -93,10 +96,11 @@ class DispatcherWindow(QMainWindow):
             "Dashboard": 0,
             "Incidents": 1,
             "Dispatch": 2,
-            "Responders": 3,
-            "Vehicles": 4,
-            "Reports": 5,
-            "Settings": 6,
+            "Map": 3,
+            "Responders": 4,
+            "Vehicles": 5,
+            "Reports": 6,
+            "Settings": 7,
         }
 
         self.pages.setCurrentIndex(pages[page])
