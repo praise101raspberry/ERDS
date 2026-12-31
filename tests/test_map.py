@@ -93,7 +93,12 @@ def test_responder_location_moves_their_vehicle(client, staff, crew):
         assert response.status_code == 422
 
 
-def test_login_account_rules(client, staff, crew):
+def test_login_account_rules(client, staff, crew, add_user):
+    # Leaves out logins in use, and people who are not responders
+    add_user("spare", "responder")
+    available = client.get("/responders/available-logins", headers=staff).json()
+    assert available == ["spare"]
+
     for username, status in (("responder", 409), ("nobody", 404)):
         response = client.post(
             "/responders/", json={**RESPONDER, "username": username}, headers=staff

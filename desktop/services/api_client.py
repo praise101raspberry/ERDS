@@ -117,6 +117,9 @@ class APIClient:
     def get_responders(self):
         return self._request("GET", "/responders/")
 
+    def get_available_logins(self):
+        return self._request("GET", "/responders/available-logins")
+
     def create_responder(self, data):
         return self._request("POST", "/responders/", data)
 

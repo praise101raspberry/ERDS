@@ -98,7 +98,7 @@ Run the tests with `python -m pytest`. They use a temporary database, never the 
 
 Responders open `/app/` on the server in their phone's browser, and can add it to their home screen. It shows the incident their vehicle is assigned to, lets them update its status, and shares their location.
 
-- First give the responder a login on the Settings page, then enter it under "Login account" on the Responders page.
+- First give the responder a login on the Settings page, then choose it under "Login account" on the Responders page.
 - Phones only allow location sharing over HTTPS, so use the Docker setup below. `http://localhost:8000/app/` also works, but only on the same computer as the server.
 - Sharing stops when the phone is locked or the app is in the background. The app keeps the screen on while sharing.
 - The navigation button opens Google Maps, which then receives the incident's position.
@@ -133,7 +133,7 @@ Back up the database regularly: `docker compose exec -T db pg_dump -U erds -Fc e
 - Dispatchers set an incident's location by clicking the map, or with "Find address".
 - "Find address" sends the address, and nothing else, to OpenStreetMap's public lookup service. Set `GEOCODER_URL` in `.env` to use your own Nominatim server, or set it to nothing to switch the lookup off. `GEOCODER_COUNTRY` limits results to a country (default `za`).
 - The map only shows open incidents that have a location.
-- A vehicle's position comes from a responder who is on duty in it. Enter their username under "Login account" on the Responders page, and have their phone post to `/tracker/location`.
+- A vehicle's position comes from a responder who is on duty in it. Choose their login under "Login account" on the Responders page, and have their phone post to `/tracker/location`.
 - To try tracking without a phone, run `python -m scripts.simulate_gps <responder username>`.
 - Changes reach every open console through a WebSocket. Run the server with a single worker, as connections are kept in memory.
 

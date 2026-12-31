@@ -6,15 +6,23 @@ from dialogs.vehicle_dialog import SERVICES
 
 class ResponderDialog(FormDialog):
 
-    def __init__(self, save, vehicles, responder=None, parent=None):
+    def __init__(self, save, vehicles, logins, responder=None, parent=None):
         super().__init__(
             "Edit Responder" if responder else "New Responder", save, parent
         )
 
         self.full_name = QLineEdit()
         self.phone = QLineEdit()
-        self.username = QLineEdit()
-        self.username.setPlaceholderText("Optional: needed to share their location")
+        self.username = QComboBox()
+        self.username.addItem("None: cannot use the phone app", None)
+
+        # Their own login is in use, so it is not in the list of available ones
+        if responder and responder["username"]:
+            logins = [responder["username"], *logins]
+
+        for login in logins:
+            self.username.addItem(login, login)
+
         self.service = QComboBox()
         self.service.addItems(SERVICES)
         self.vehicle = QComboBox()
@@ -31,7 +39,9 @@ class ResponderDialog(FormDialog):
         if responder:
             self.full_name.setText(responder["full_name"])
             self.phone.setText(responder["phone"])
-            self.username.setText(responder["username"] or "")
+            self.username.setCurrentIndex(
+                self.username.findData(responder["username"])
+            )
             self.service.setCurrentText(responder["service"])
             self.vehicle.setCurrentIndex(
                 self.vehicle.findData(responder["vehicle_id"])
@@ -52,5 +62,5 @@ class ResponderDialog(FormDialog):
             "service": self.service.currentText(),
             "vehicle_id": self.vehicle.currentData(),
             "on_duty": self.on_duty.isChecked(),
-            "username": self.username.text().strip() or None,
+            "username": self.username.currentData(),
         }

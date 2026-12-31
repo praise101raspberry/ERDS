@@ -182,7 +182,8 @@ def test_dispatch_page(dispatcher):
     assert [row[0] for row in rows(page.vehicles)] == ["A", "C"]
 
 
-def test_vehicle_and_responder_pages(dispatcher):
+def test_vehicle_and_responder_pages(dispatcher, add_user):
+    add_user("medic", "responder")
     dialog = VehicleDialog(dispatcher.create_vehicle)
     dialog.submit()
     assert dialog.error_label.text().startswith("Call sign:")
@@ -196,17 +197,22 @@ def test_vehicle_and_responder_pages(dispatcher):
     responders = RespondersPage(dispatcher)
     responders.refresh()
 
-    dialog = ResponderDialog(dispatcher.create_responder, responders.vehicles)
+    dialog = ResponderDialog(
+        dispatcher.create_responder, responders.vehicles, responders.logins
+    )
     dialog.full_name.setText("Test Medic")
     dialog.vehicle.setCurrentIndex(1)
+    dialog.username.setCurrentText("medic")
     dialog.submit()
 
     responders.refresh()
-    assert rows(responders.table) == [["Test Medic", "", "Police", "AMB-1", "On duty"]]
+    assert rows(responders.table) == [
+        ["Test Medic", "", "Police", "AMB-1", "medic", "On duty"]
+    ]
 
     # Editing starts from the saved values
     saved = responders.table.record(0)
-    dialog = ResponderDialog(None, responders.vehicles, saved)
+    dialog = ResponderDialog(None, responders.vehicles, responders.logins, saved)
     assert dialog.data() == {
         key: saved[key]
         for key in ("full_name", "phone", "service", "vehicle_id", "on_duty", "username")

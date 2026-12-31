@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth.dependencies import require_dispatcher
 from app.dependencies.database import get_db
 from app.models.fleet import Responder, Vehicle
-from app.models.user import User
+from app.models.user import Role, User
 from app.schemas.fleet import ResponderData, ResponderResponse
 from app.services.live import announce_changes
 
@@ -54,6 +54,20 @@ def list_responders(db: Session = Depends(get_db)):
         .order_by(Responder.full_name)
         .all()
     )
+
+
+@router.get("/available-logins", response_model=list[str])
+def list_available_logins(db: Session = Depends(get_db)):
+    """Usernames of responder accounts that no responder is using yet."""
+
+    users = (
+        db.query(User)
+        .outerjoin(Responder, Responder.user_id == User.id)
+        .filter(User.role == Role.RESPONDER.value, Responder.id.is_(None))
+        .order_by(User.username)
+    )
+
+    return [user.username for user in users]
 
 
 @router.post("/", response_model=ResponderResponse, status_code=201)

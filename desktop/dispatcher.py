@@ -1,3 +1,4 @@
+import os
 import sys
 
 from PyQt6.QtWidgets import (
@@ -32,6 +33,7 @@ class DispatcherWindow(QMainWindow):
 
         self.api = api
         self.logging_in = False
+        self.logged_out = False
         self.api.on_session_expired = self.log_in_again
 
         self.setWindowTitle("ERDS Dispatcher Console")
@@ -57,9 +59,13 @@ class DispatcherWindow(QMainWindow):
     def create_menu(self):
         menu = self.menuBar()
 
-        menu.addMenu("File")
-        menu.addMenu("View")
-        menu.addMenu("Help")
+        file_menu = menu.addMenu("File")
+        file_menu.addAction("Log out", self.log_out)
+        file_menu.addAction("Quit", self.close)
+
+    def log_out(self):
+        self.logged_out = True
+        self.close()
 
     def setup_ui(self, user):
         central_widget = QWidget()
@@ -200,8 +206,14 @@ def main():
 
     window = DispatcherWindow(api, login.user)
     window.show()
+    result = app.exec()
 
-    return app.exec()
+    if window.logged_out:
+        # Start again from the login screen. A new process, because Qt's web
+        # engine can crash when its windows are created a second time.
+        os.execv(sys.executable, [sys.executable, *sys.argv])
+
+    return result
 
 
 if __name__ == "__main__":

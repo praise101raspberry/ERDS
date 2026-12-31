@@ -9,6 +9,7 @@ class RespondersPage(Page):
         super().__init__(api, "👮 Responders")
 
         self.vehicles = []
+        self.logins = []
 
         self.add_button(self.header, "➕ New Responder", self.new_responder)
 
@@ -17,6 +18,7 @@ class RespondersPage(Page):
             ("Phone", lambda r: r["phone"]),
             ("Service", lambda r: r["service"]),
             ("Vehicle", lambda r: r["vehicle_call_sign"] or ""),
+            ("Login", lambda r: r["username"] or "Not connected"),
             ("Duty", lambda r: "On duty" if r["on_duty"] else "Off duty"),
         ])
         self.table.cellDoubleClicked.connect(self.edit_responder)
@@ -24,11 +26,12 @@ class RespondersPage(Page):
 
     def load(self):
         self.vehicles = self.api.get_vehicles()
+        self.logins = self.api.get_available_logins()
         self.table.show_records(self.api.get_responders())
 
     def new_responder(self):
         dialog = ResponderDialog(
-            self.api.create_responder, self.vehicles, parent=self
+            self.api.create_responder, self.vehicles, self.logins, parent=self
         )
 
         if dialog.exec():
@@ -40,5 +43,9 @@ class RespondersPage(Page):
         def save(data):
             self.api.update_responder(responder["id"], data)
 
-        if ResponderDialog(save, self.vehicles, responder, self).exec():
+        dialog = ResponderDialog(
+            save, self.vehicles, self.logins, responder, self
+        )
+
+        if dialog.exec():
             self.refresh()

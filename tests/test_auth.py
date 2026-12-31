@@ -47,6 +47,7 @@ ROUTES = [
     ("POST", "/vehicles/", VEHICLE, STAFF),
     ("PUT", "/vehicles/1", VEHICLE, STAFF),
     ("GET", "/responders/", None, STAFF),
+    ("GET", "/responders/available-logins", None, STAFF),
     ("POST", "/responders/", RESPONDER, STAFF),
     ("PUT", "/responders/1", RESPONDER, STAFF),
     ("GET", "/assignments/", None, STAFF),
