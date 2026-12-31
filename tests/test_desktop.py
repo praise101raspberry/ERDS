@@ -1,5 +1,7 @@
 """The desktop client against the real API, without a network or a screen."""
 
+import csv
+
 import pytest
 import requests
 
@@ -14,15 +16,21 @@ pytest.importorskip("PyQt6.QtWebEngineWidgets", exc_type=ImportError)
 from PyQt6.QtTest import QSignalSpy
 from PyQt6.QtWidgets import QApplication, QLineEdit
 
+from dialogs.account_dialogs import ChangePasswordDialog, NewAccountDialog, RoleDialog
 from dialogs.responder_dialog import ResponderDialog
 from dialogs.vehicle_dialog import VehicleDialog
 from login import LoginDialog
+from pages.dashboard import DashboardPage
 from pages.dispatch import DispatchPage
 from pages.incidents import IncidentsPage
+from pages.reports import ReportsPage
 from pages.responders import RespondersPage
+from pages.settings import SettingsPage
 from pages.vehicles import VehiclesPage
 from services.api_client import APIClient, APIError
+from services.formatting import duration
 from services.live_updates import LiveUpdates
+from services.preferences import server_address
 from widgets.location_field import LocationField
 
 
@@ -76,6 +84,7 @@ def test_login_dialog(api, add_user):
 
     fill_in(dialog, "dispatcher")
     assert dialog.user["role"] == "dispatcher"
+    assert server_address() == dialog.server.text()
     assert dialog.result() == LoginDialog.DialogCode.Accepted
 
 
@@ -258,3 +267,108 @@ def test_live_updates_group_changes_together(qt):
     assert changes.wait(2000)
     assert (len(changes), len(moves)) == (1, 1)
     assert moves[0] == [{"id": 1}]
+
+
+def test_login_checks_the_server_address(api):
+    dialog = LoginDialog(api)
+    dialog.server.setText("erds.example.com")
+    dialog.log_in()
+    assert "must start with http" in dialog.message.text()
+
+    dialog.server.setText("https://erds.example.com/ ")
+    assert dialog.use_server()
+    assert api.base_url == "https://erds.example.com"
+
+
+def test_dashboard_page(dispatcher):
+    dispatcher.create_incident(INCIDENT)
+
+    page = DashboardPage(dispatcher)
+    page.refresh()
+    assert page.cards["open_incidents"].value.text() == "1"
+    assert page.cards["available_vehicles"].value.text() == "0"
+
+
+def test_reports_page_and_export(dispatcher, tmp_path):
+    vehicle = dispatcher.create_vehicle({"call_sign": "A", "service": "EMS"})
+    incident = dispatcher.create_incident({**INCIDENT, "address": "=1+1"})
+    [unit] = dispatcher.dispatch(incident["id"], [vehicle["id"]])
+    dispatcher.set_assignment_status(unit["id"], "On Scene")
+
+    page = ReportsPage(dispatcher)
+    assert not page.export_button.isEnabled()
+
+    page.refresh()
+    assert page.error_label.text() == ""
+    assert page.incidents_card.value.text() == "1"
+    assert rows(page.by_priority)[0][:2] == ["High", "1"]
+    assert rows(page.by_vehicle) == [["A", "1"]]
+
+    page.write_csv(tmp_path / "report.csv")
+    with open(tmp_path / "report.csv", encoding="utf-8-sig", newline="") as file:
+        [row] = csv.DictReader(file)
+
+    assert row["Incident"] == incident["incident_number"]
+    assert row["Address"] == "'=1+1"
+    assert row["Units"] == "A"
+    assert int(row["Seconds to arrival"]) < 60
+
+    # A period that ends before it starts is explained
+    page.end.setDate(page.start.date().addDays(-5))
+    page.refresh()
+    assert "start date must be before" in page.error_label.text()
+
+
+def test_durations():
+    assert [duration(s) for s in (None, 5, 125, 3900)] == [
+        "–", "0 min 05 s", "2 min 05 s", "1 h 05 min"
+    ]
+
+
+def test_settings_page(api, add_user):
+    add_user("admin", "admin")
+    admin = api.login("admin", PASSWORD)
+
+    page = SettingsPage(api, admin)
+    page.refresh()
+    assert [row[0] for row in rows(page.table)] == ["admin"]
+
+    dialog = NewAccountDialog(api.create_user)
+    dialog.username.setText("new")
+    dialog.email.setText("new@example.com")
+    dialog.password.setText("first-password")
+    dialog.repeat.setText("different")
+    dialog.submit()
+    assert dialog.error_label.text() == "The passwords do not match."
+
+    dialog.repeat.setText("first-password")
+    dialog.submit()
+    page.refresh()
+    assert rows(page.table)[1] == ["new", "new@example.com", "responder"]
+
+    user = page.table.record(1)
+    dialog = RoleDialog(lambda data: api.change_role(user["id"], data), user)
+    dialog.role.setCurrentText("dispatcher")
+    dialog.submit()
+    page.refresh()
+    assert rows(page.table)[1][2] == "dispatcher"
+
+    api.reset_password(user["id"], {"password": "second-password"})
+    new = api.login("new", "second-password")
+
+    dialog = ChangePasswordDialog(api.change_password)
+    dialog.current.setText("wrong")
+    dialog.password.setText("third-password")
+    dialog.repeat.setText("third-password")
+    dialog.submit()
+    assert dialog.error_label.text() == "The current password is not correct"
+
+    dialog.current.setText("second-password")
+    dialog.submit()
+    api.login("new", "third-password")
+
+    # Someone who is not an admin does not see the accounts
+    page.set_user(new)
+    assert page.accounts.isHidden()
+    page.refresh()
+    assert page.error_label.text() == ""

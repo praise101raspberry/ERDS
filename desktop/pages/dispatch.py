@@ -1,7 +1,6 @@
-from datetime import datetime
-
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
+from services.formatting import local_time
 from widgets.data_table import DataTable
 from widgets.page import Page
 
@@ -16,13 +15,6 @@ def urgency(incident):
     rank = PRIORITIES.index(priority) if priority in PRIORITIES else -1
 
     return rank, incident["id"]
-
-
-def local_time(timestamp):
-    if timestamp is None:
-        return ""
-
-    return datetime.fromisoformat(timestamp).astimezone().strftime("%H:%M:%S")
 
 
 class DispatchPage(Page):

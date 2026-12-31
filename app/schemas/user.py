@@ -27,6 +27,15 @@ class PasswordReset(BaseModel):
     password: Password
 
 
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: Password
+
+
+class RoleChange(BaseModel):
+    role: Role
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

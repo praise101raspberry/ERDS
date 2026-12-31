@@ -1,69 +1,37 @@
-from PyQt6.QtWidgets import (
-    QWidget,
-    QGridLayout,
-    QLabel,
-    QGroupBox,
-    QVBoxLayout
-)
-from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QGridLayout
+
+from widgets.page import Page
+from widgets.stat_card import StatCard
+
+CARDS = [
+    ("open_incidents", "🚨 Open Incidents", "#2980B9"),
+    ("critical_incidents", "🔥 Critical Incidents", "#C0392B"),
+    ("awaiting_dispatch", "⏳ Waiting for a Unit", "#E67E22"),
+    ("active_units", "🚓 Units Dispatched", "#2980B9"),
+    ("available_vehicles", "🚑 Available Vehicles", "#27AE60"),
+    ("responders_on_duty", "👮 Responders on Duty", "#27AE60"),
+]
 
 
-class DashboardPage(QWidget):
-    def __init__(self):
-        super().__init__()
+class DashboardPage(Page):
 
-        layout = QGridLayout()
-        layout.setSpacing(20)
-        layout.setContentsMargins(20, 20, 20, 20)
+    def __init__(self, api):
+        super().__init__(api, "📋 Dashboard")
 
-        # Dashboard Cards
-        self.active_incidents = self.create_card("🚨 Active Incidents", 12)
-        self.available_responders = self.create_card("🚑 Available Responders", 25)
-        self.units_dispatched = self.create_card("🚓 Units Dispatched", 8)
-        self.system_status = self.create_card("🟢 System Status", "Online")
+        self.cards = {}
+        grid = QGridLayout()
+        grid.setSpacing(20)
 
-        # Add cards to the grid
-        layout.addWidget(self.active_incidents, 0, 0)
-        layout.addWidget(self.available_responders, 0, 1)
-        layout.addWidget(self.units_dispatched, 1, 0)
-        layout.addWidget(self.system_status, 1, 1)
+        for index, (key, title, color) in enumerate(CARDS):
+            self.cards[key] = StatCard(title, "–", color)
+            self.cards[key].setFixedHeight(180)
+            grid.addWidget(self.cards[key], index // 3, index % 3)
 
-        self.setLayout(layout)
+        self.content.addLayout(grid)
+        self.content.addStretch()
 
-    def create_card(self, title, value):
-        card = QGroupBox()
+    def load(self):
+        numbers = self.api.get_dashboard()
 
-        card_layout = QVBoxLayout()
-
-        title_label = QLabel(title)
-        title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title_label.setStyleSheet("""
-            font-size: 16px;
-            font-weight: bold;
-        """)
-
-        value_label = QLabel(str(value))
-        value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        value_label.setStyleSheet("""
-            font-size: 34px;
-            font-weight: bold;
-            color: #0078D7;
-        """)
-
-        card_layout.addWidget(title_label)
-        card_layout.addStretch()
-        card_layout.addWidget(value_label)
-        card_layout.addStretch()
-
-        card.setLayout(card_layout)
-
-        card.setStyleSheet("""
-            QGroupBox {
-                background: white;
-                border: 2px solid #CCCCCC;
-                border-radius: 12px;
-                padding: 15px;
-            }
-        """)
-
-        return card
+        for key, card in self.cards.items():
+            card.setValue(numbers[key])

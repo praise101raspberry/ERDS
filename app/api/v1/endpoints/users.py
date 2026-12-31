@@ -7,9 +7,18 @@ from app.auth.dependencies import require_admin
 from app.auth.security import hash_password
 from app.dependencies.database import get_db
 from app.models.user import User
-from app.schemas.user import PasswordReset, UserCreate, UserResponse
+from app.schemas.user import PasswordReset, RoleChange, UserCreate, UserResponse
 
 router = APIRouter(dependencies=[Depends(require_admin)])
+
+
+def find_user(user_id: int, db: Session) -> User:
+    user = db.get(User, user_id)
+
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    return user
 
 
 @router.get("/users", response_model=list[UserResponse])
@@ -60,10 +69,27 @@ def reset_password(
     data: PasswordReset,
     db: Session = Depends(get_db),
 ):
-    user = db.get(User, user_id)
-
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-
+    user = find_user(user_id, db)
     user.hashed_password = hash_password(data.password)
     db.commit()
+
+
+@router.put("/users/{user_id}/role", response_model=UserResponse)
+def change_role(
+    user_id: int,
+    data: RoleChange,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    user = find_user(user_id, db)
+
+    # Also guarantees that there is always at least one admin
+    if user.id == admin.id:
+        raise HTTPException(
+            status_code=409, detail="You cannot change your own role"
+        )
+
+    user.role = data.role.value
+    db.commit()
+
+    return user

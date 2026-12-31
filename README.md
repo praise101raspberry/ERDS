@@ -26,6 +26,8 @@ This project is being developed as both a portfolio project and a large-scale so
 - Dispatch Engine
 - OpenStreetMap Integration
 - Vehicle Tracking with Live Updates (WebSockets)
+- Dashboard, Response Time Reports and CSV Export
+- Account Management
 - Database Migrations (Alembic)
 - REST API Foundation
 - PyQt6 Dispatcher Console
@@ -35,7 +37,6 @@ This project is being developed as both a portfolio project and a large-scale so
 ### Planned Features
 
 - Mobile Responder Application
-- Reporting & Analytics
 
 ---
 
@@ -83,7 +84,7 @@ Run these from the `backend` folder, with the virtual environment active.
 
 If your database was created before migrations were added, run `alembic stamp 0001` once before step 3.
 
-Admins create the other accounts through `POST /api/v1/users`, for example from the API docs at http://localhost:8000/docs.
+Admins manage the other accounts on the Settings page of the dispatcher console.
 
 Run the tests with `python -m pytest`. They use a temporary database, never the one in `.env`.
 
@@ -111,6 +112,12 @@ Run the tests with `python -m pytest`. They use a temporary database, never the 
 - A vehicle's position comes from a responder who is on duty in it. Enter their username under "Login account" on the Responders page, and have their phone post to `/tracker/location`.
 - To try tracking without a phone, run `python -m scripts.simulate_gps <responder username>`.
 - Changes reach every open console through a WebSocket. Run the server with a single worker, as connections are kept in memory.
+
+### Reports
+
+- Times start when the call is logged. Time to dispatch ends when the first unit is assigned, and response time ends when the first unit arrives.
+- Incidents without a recorded time are left out of the averages.
+- The CSV export leaves out the caller's name and phone number.
 
 ---
 

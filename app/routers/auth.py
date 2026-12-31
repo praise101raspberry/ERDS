@@ -3,11 +3,11 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
 from app.auth.jwt_handler import create_access_token
-from app.auth.security import verify_password
+from app.auth.security import hash_password, verify_password
 from app.dependencies.database import get_db
 from app.models.user import User
 from app.schemas.auth import LoginRequest, TokenResponse
-from app.schemas.user import UserResponse
+from app.schemas.user import PasswordChange, UserResponse
 
 router = APIRouter(
     prefix="/auth",
@@ -48,3 +48,19 @@ def login(credentials: LoginRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserResponse)
 def get_me(user: User = Depends(get_current_user)):
     return user
+
+
+@router.put("/password", status_code=204)
+def change_password(
+    data: PasswordChange,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(data.current_password, user.hashed_password):
+        raise HTTPException(
+            status_code=400,
+            detail="The current password is not correct"
+        )
+
+    user.hashed_password = hash_password(data.new_password)
+    db.commit()

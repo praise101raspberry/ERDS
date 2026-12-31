@@ -38,9 +38,11 @@ class DispatcherWindow(QMainWindow):
         self.resize(1500, 900)
 
         self.create_menu()
-        self.setup_ui()
+        self.setup_ui(user)
         self.create_status_bar()
         self.show_user(user)
+
+        self.change_page("Dashboard")
 
         self.live = LiveUpdates(api, self)
         self.live.changed.connect(self.show_changes)
@@ -59,7 +61,7 @@ class DispatcherWindow(QMainWindow):
         menu.addMenu("View")
         menu.addMenu("Help")
 
-    def setup_ui(self):
+    def setup_ui(self, user):
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
 
@@ -87,14 +89,14 @@ class DispatcherWindow(QMainWindow):
         # Stacked Pages
         self.pages = QStackedWidget()
 
-        dashboard = DashboardPage()
+        dashboard = DashboardPage(self.api)
         incidents = IncidentsPage(self.api)
         dispatch = DispatchPage(self.api)
         self.map_page = MapPage(self.api)
         responders = RespondersPage(self.api)
         vehicles = VehiclesPage(self.api)
-        reports = ReportsPage()
-        settings = SettingsPage()
+        reports = ReportsPage(self.api)
+        self.settings_page = SettingsPage(self.api, user)
 
         self.pages.addWidget(dashboard)
         self.pages.addWidget(incidents)
@@ -103,7 +105,7 @@ class DispatcherWindow(QMainWindow):
         self.pages.addWidget(responders)
         self.pages.addWidget(vehicles)
         self.pages.addWidget(reports)
-        self.pages.addWidget(settings)
+        self.pages.addWidget(self.settings_page)
 
         layout.addWidget(self.navigation, 1)
         layout.addWidget(self.pages, 5)
@@ -159,6 +161,7 @@ class DispatcherWindow(QMainWindow):
 
     def show_user(self, user):
         self.user_label.setText(f"👤 {user['username']} ({user['role']})")
+        self.settings_page.set_user(user)
 
     def log_in_again(self):
         """Ask for a new login when the current one has expired."""

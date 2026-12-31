@@ -9,12 +9,13 @@ class StatCard(QFrame):
 
         self.setMinimumHeight(100)
 
-        self.setStyleSheet(f"""
-            QFrame {{
+        # Not QFrame: labels are frames too, and would each get a border
+        self.setStyleSheet("""
+            StatCard {
                 background: white;
                 border: 2px solid #DDDDDD;
                 border-radius: 12px;
-            }}
+            }
         """)
 
         layout = QVBoxLayout()

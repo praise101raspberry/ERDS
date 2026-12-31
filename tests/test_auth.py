@@ -32,6 +32,12 @@ ROUTES = [
     ("GET", "/api/v1/users", None, {"admin"}),
     ("POST", "/api/v1/users", NEW_USER, {"admin"}),
     ("PUT", "/api/v1/users/99/password", {"password": PASSWORD}, {"admin"}),
+    ("PUT", "/api/v1/users/99/role", {"role": "admin"}, {"admin"}),
+    ("PUT", "/auth/password",
+     {"current_password": "wrong", "new_password": PASSWORD}, EVERYONE),
+    ("GET", "/dashboard", None, STAFF),
+    ("GET", "/reports?start=2026-01-01T00:00:00Z&end=2026-02-01T00:00:00Z",
+     None, STAFF),
     ("GET", "/vehicles/", None, STAFF),
     ("POST", "/vehicles/", VEHICLE, STAFF),
     ("PUT", "/vehicles/1", VEHICLE, STAFF),
@@ -69,7 +75,7 @@ def test_every_route_is_covered(client):
         for method in methods
     }
     covered = {
-        (method, re.sub(r"/\d+", "/ID", path))
+        (method, re.sub(r"/\d+", "/ID", path.partition("?")[0]))
         for method, path, _, _ in ROUTES
     }
 
@@ -128,3 +134,42 @@ def test_unsuitable_passwords_are_rejected(client, login, password):
         "/api/v1/users", json={**NEW_USER, "password": password}, headers=login("admin")
     )
     assert response.status_code == 422
+
+
+def test_change_own_password(client, login):
+    headers = login("responder")
+
+    def change(current):
+        return client.put(
+            "/auth/password",
+            json={"current_password": current, "new_password": "brand-new-pass"},
+            headers=headers,
+        ).status_code
+
+    assert change("wrong") == 400
+    assert change(PASSWORD) == 204
+
+    for password, status in ((PASSWORD, 401), ("brand-new-pass", 200)):
+        credentials = {"username": "responder", "password": password}
+        assert client.post("/auth/login", json=credentials).status_code == status
+
+
+def test_admin_changes_roles_but_not_their_own(client, login):
+    admin, other = login("admin"), login("responder")
+    assert client.get("/incidents/", headers=other).status_code == 403
+
+    ids = {
+        user["username"]: user["id"]
+        for user in client.get("/api/v1/users", headers=admin).json()
+    }
+
+    def change(username):
+        return client.put(
+            f"/api/v1/users/{ids[username]}/role",
+            json={"role": "dispatcher"},
+            headers=admin,
+        ).status_code
+
+    assert change("responder") == 200
+    assert client.get("/incidents/", headers=other).status_code == 200
+    assert change("admin") == 409

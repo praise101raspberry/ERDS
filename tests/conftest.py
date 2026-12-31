@@ -1,9 +1,13 @@
 import os
+import tempfile
 
 # Set before the app is imported, so tests can never reach the database in .env
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough"
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+# Keep the desktop app from touching the preferences of whoever runs the tests
+os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp(prefix="erds-tests-")
 
 import pytest
 from fastapi.testclient import TestClient

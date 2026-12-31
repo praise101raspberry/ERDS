@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 import requests
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -68,7 +70,7 @@ class APIClient:
         if not response.ok:
             raise APIError(error_message(response), response.status_code)
 
-        return response.json()
+        return response.json() if response.content else None
 
     def login(self, username, password):
         """Log in and return the user's details."""
@@ -138,3 +140,26 @@ class APIClient:
 
     def find_address(self, address):
         return self._request("POST", "/geocode/", {"address": address})
+
+    def get_dashboard(self):
+        return self._request("GET", "/dashboard")
+
+    def get_report(self, start, end):
+        period = urlencode({"start": start.isoformat(), "end": end.isoformat()})
+
+        return self._request("GET", f"/reports?{period}")
+
+    def change_password(self, data):
+        return self._request("PUT", "/auth/password", data)
+
+    def get_users(self):
+        return self._request("GET", "/api/v1/users")
+
+    def create_user(self, data):
+        return self._request("POST", "/api/v1/users", data)
+
+    def change_role(self, user_id, data):
+        return self._request("PUT", f"/api/v1/users/{user_id}/role", data)
+
+    def reset_password(self, user_id, data):
+        return self._request("PUT", f"/api/v1/users/{user_id}/password", data)

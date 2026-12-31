@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
 )
 
 from services.api_client import APIError
+from services.preferences import save_server_address, server_address
 
 CONSOLE_ROLES = ("admin", "dispatcher")
 
@@ -35,6 +36,12 @@ class LoginDialog(QDialog):
         self.password.setPlaceholderText("Password")
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
 
+        # Where the server is only matters, and can only change, at the first login
+        self.server = QLineEdit(server_address())
+        self.server.setPlaceholderText("Server address")
+        self.server.setToolTip("The address of the ERDS server")
+        self.server.setVisible(parent is None)
+
         self.message = QLabel(message)
         self.message.setWordWrap(True)
         self.message.setStyleSheet("color:#C0392B;")
@@ -47,12 +54,31 @@ class LoginDialog(QDialog):
         layout.addWidget(title)
         layout.addWidget(self.username)
         layout.addWidget(self.password)
+        layout.addWidget(self.server)
         layout.addWidget(self.message)
         layout.addWidget(login_button)
 
         self.setLayout(layout)
 
+    def use_server(self):
+        """Use the server address that was typed in. Returns False if invalid."""
+
+        address = self.server.text().strip().rstrip("/")
+
+        if not address.startswith(("http://", "https://")):
+            self.message.setText(
+                "The server address must start with http:// or https://"
+            )
+            return False
+
+        self.api.base_url = address
+
+        return True
+
     def log_in(self):
+        if self.parent() is None and not self.use_server():
+            return
+
         try:
             user = self.api.login(
                 self.username.text().strip(),
@@ -68,6 +94,9 @@ class LoginDialog(QDialog):
             self.message.setText("This account cannot use the dispatcher console.")
             self.password.clear()
             return
+
+        if self.parent() is None:
+            save_server_address(self.api.base_url)
 
         self.user = user
         self.accept()

@@ -4,7 +4,15 @@ from app.api.v1.router import api_router
 from app.routers import auth
 from app.routers.incidents import router as incidents_router
 from app.routers import map
-from app.routers import assignments, geocode, live, responders, tracker, vehicles
+from app.routers import (
+    assignments,
+    geocode,
+    live,
+    reports,
+    responders,
+    tracker,
+    vehicles,
+)
 
 app = FastAPI(
     title="Emergency Response and Dispatch System",
@@ -21,6 +29,7 @@ app.include_router(responders.router)
 app.include_router(assignments.router)
 app.include_router(geocode.router)
 app.include_router(live.router)
+app.include_router(reports.router)
 
 @app.get("/")
 def root():

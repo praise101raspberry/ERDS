@@ -26,7 +26,7 @@ class DataTable(QTableWidget):
     def show_records(self, records):
         """Replace the rows, keeping the same records selected."""
 
-        selected = {record["id"] for record in self.selected()}
+        selected = {self.identity(record) for record in self.selected()}
 
         self.clearSelection()
         self.setRowCount(len(records))
@@ -38,8 +38,13 @@ class DataTable(QTableWidget):
             # The record travels with its row, so the two cannot get out of step
             self.item(row, 0).setData(Qt.ItemDataRole.UserRole, record)
 
-            if record["id"] in selected:
+            if self.identity(record) in selected:
                 self.selectRow(row)
+
+    @staticmethod
+    def identity(record):
+        # Summary rows have no id, but their names are unique
+        return record["id"] if "id" in record else record["name"]
 
     def record(self, row):
         return self.item(row, 0).data(Qt.ItemDataRole.UserRole)
