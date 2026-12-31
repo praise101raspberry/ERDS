@@ -21,15 +21,12 @@ fail() { printf '\nSTOPPED: %s\n' "$*" >&2; exit 1; }
 . /etc/os-release
 [[ $ID == ubuntu ]] || fail "This script is made for Ubuntu."
 
-# Without a key, turning passwords off would lock everybody out
-has_key() {
-    local file
-    for file in /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys; do
-        [[ -s $file ]] && return
-    done
-    return 1
-}
-has_key || fail "Add your SSH key to this server first. See docs/go-live.md."
+# Without a key for the account in use, turning passwords off would lock you out.
+# Keys of other accounts do not count.
+account=${SUDO_USER:-root}
+keys=$(getent passwd "$account" | cut -d: -f6)/.ssh/authorized_keys
+grep -qE '^[^#]*(ssh|ecdsa)-' "$keys" 2>/dev/null ||
+    fail "Add your SSH key for $account to this server first. See docs/go-live.md."
 
 if [[ $ADDRESS != localhost ]]; then
     getent ahosts "$ADDRESS" >/dev/null ||

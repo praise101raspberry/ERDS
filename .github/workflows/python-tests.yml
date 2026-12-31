@@ -89,17 +89,21 @@ jobs:
 
       - name: Refuse to Lock Everybody Out
         run: |
-          sudo rm -f /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys
+          sudo rm -f ~/.ssh/authorized_keys
           # As on a new server, where nobody has used SSH since it started
           sudo systemctl stop ssh.service && sudo rm -rf /run/sshd
           sudo ufw --force reset
-          if sudo bash scripts/server/setup.sh localhost; then exit 1; fi
+          if sudo bash scripts/server/setup.sh localhost 2> reason; then exit 1; fi
+          cat reason
+          grep "Add your SSH key" reason
+          sudo ufw status | grep inactive
 
       - name: Set Up the Server Twice
         run: |
           ssh-keygen -q -t ed25519 -N "" -f key
           sudo install -d -m 700 /root/.ssh
           sudo install -m 600 key.pub /root/.ssh/authorized_keys
+          install -D -m 600 key.pub ~/.ssh/authorized_keys
           git switch --create ci-test
           sudo git config --global --add safe.directory '*'
           export SIYEZA_SOURCE=$PWD SIYEZA_BRANCH=ci-test
@@ -112,6 +116,7 @@ jobs:
         run: |
           curl --insecure --fail https://localhost/health
           ssh -i key -o StrictHostKeyChecking=accept-new root@localhost true
+          ssh -i key "$USER@localhost" true
           sudo sshd -T | grep -x "passwordauthentication no"
           for port in 22 80 443; do sudo ufw status | grep -E "^$port/tcp +ALLOW"; done
           test "$(sudo stat -c %a /opt/siyeza/.env)" = 600
