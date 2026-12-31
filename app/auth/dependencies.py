@@ -3,6 +3,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.auth.jwt_handler import verify_access_token
+from app.auth.security import password_mark
 from app.dependencies.database import get_db
 from app.models.user import Role, User
 
@@ -15,19 +16,29 @@ def get_token_payload(
     return verify_access_token(credentials.credentials) if credentials else None
 
 
+def find_token_user(payload: dict | None, db: Session) -> User | None:
+    """The user a token belongs to, unless their password changed since."""
+
+    username = payload.get("sub") if payload else None
+
+    if not username:
+        return None
+
+    user = db.query(User).filter(User.username == username).first()
+
+    if user and payload.get("password_mark") == password_mark(user.hashed_password):
+        return user
+
+    return None
+
+
 def get_current_user(
     payload: dict | None = Depends(get_token_payload),
     db: Session = Depends(get_db),
 ) -> User:
     """Return the user the token belongs to, or respond with 401."""
 
-    username = payload.get("sub") if payload else None
-
-    user = (
-        db.query(User).filter(User.username == username).first()
-        if username
-        else None
-    )
+    user = find_token_user(payload, db)
 
     if user is None:
         raise HTTPException(

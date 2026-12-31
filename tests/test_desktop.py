@@ -418,6 +418,8 @@ def test_settings_page(api, add_user):
 
     dialog.current.setText("second-password")
     dialog.submit()
+    # Still logged in, without being asked for the new password
+    assert api.get_incidents() == []
     api.login("new", "third-password")
 
     # Someone who is not an admin does not see the accounts

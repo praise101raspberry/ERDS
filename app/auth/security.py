@@ -1,3 +1,5 @@
+import hashlib
+
 from passlib.context import CryptContext
 from passlib.exc import UnknownHashError
 
@@ -11,6 +13,11 @@ pwd_context = CryptContext(
 def hash_password(password: str) -> str:
     """Hash a plain text password."""
     return pwd_context.hash(password)
+
+
+def password_mark(hashed_password: str) -> str:
+    """Goes in each token. Changes with the password, which ends older logins."""
+    return hashlib.sha256(hashed_password.encode()).hexdigest()[:16]
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:

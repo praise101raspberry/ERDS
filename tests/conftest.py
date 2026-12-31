@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.auth.jwt_handler import create_access_token
-from app.auth.security import hash_password
+from app.auth.security import hash_password, password_mark
 from app.database.database import Base
 from app.dependencies.database import get_db
 from app.main import app
@@ -70,11 +70,24 @@ def add_user(db_factory):
 
 
 @pytest.fixture
-def login(add_user):
+def token_for():
+    """Make a token like the one a login gives, for a user made by add_user."""
+
+    # A fixture, because importing this file runs it again, with another hash
+    def make(username):
+        return create_access_token(
+            {"sub": username, "password_mark": password_mark(PASSWORD_HASH)}
+        )
+
+    return make
+
+
+@pytest.fixture
+def login(add_user, token_for):
     """Create a user with the given role and return their request headers."""
 
     def log_in(role):
         add_user(role, role)
-        return {"Authorization": f"Bearer {create_access_token({'sub': role})}"}
+        return {"Authorization": f"Bearer {token_for(role)}"}
 
     return log_in

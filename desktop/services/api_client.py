@@ -156,7 +156,8 @@ class APIClient:
         return self._request("GET", f"/reports?{period}")
 
     def change_password(self, data):
-        return self._request("PUT", "/auth/password", data)
+        # Changing the password ends every login, so continue with the new one
+        self.token = self._request("PUT", "/auth/password", data)["access_token"]
 
     def get_users(self):
         return self._request("GET", "/api/v1/users")

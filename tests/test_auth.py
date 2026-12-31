@@ -151,10 +151,19 @@ def test_change_own_password(client, login):
             "/auth/password",
             json={"current_password": current, "new_password": "brand-new-pass"},
             headers=headers,
-        ).status_code
+        )
 
-    assert change("wrong") == 400
-    assert change(PASSWORD) == 204
+    assert change("wrong").status_code == 400
+    assert client.get("/auth/me", headers=headers).status_code == 200
+
+    changed = change(PASSWORD)
+    assert changed.status_code == 200
+
+    # Other devices are logged out, and this one continues with a new login
+    assert client.get("/auth/me", headers=headers).status_code == 401
+    new = {"Authorization": f"Bearer {changed.json()['access_token']}"}
+    assert client.get("/auth/me", headers=new).status_code == 200
+    assert client.post("/auth/refresh", headers=new).status_code == 200
 
     for password, status in ((PASSWORD, 401), ("brand-new-pass", 200)):
         credentials = {"username": "responder", "password": password}
@@ -182,7 +191,7 @@ def test_admin_changes_roles_but_not_their_own(client, login):
     assert change("admin") == 409
 
 
-def test_refresh_extends_a_login(client, add_user, monkeypatch):
+def test_refresh_extends_a_login(client, add_user, token_for, monkeypatch):
     user_id = add_user("someone", "responder")
     add_user("admin", "admin")
     credentials = {"username": "someone", "password": PASSWORD}
@@ -205,13 +214,21 @@ def test_refresh_extends_a_login(client, add_user, monkeypatch):
         patch.setattr(auth, "MAX_LOGIN_SECONDS", -1)
         assert refresh(second).status_code == 401
 
-    # Not after the password was reset
+    def me(token):
+        return client.get(
+            "/auth/me", headers={"Authorization": f"Bearer {token}"}
+        ).status_code
+
+    assert me(second) == 200
+
+    # Not after the password was reset, which ends the login at once
     client.put(
         f"/api/v1/users/{user_id}/password",
         json={"password": "brand-new-pass"},
-        headers={"Authorization": f"Bearer {create_access_token({'sub': 'admin'})}"},
+        headers={"Authorization": f"Bearer {token_for('admin')}"},
     )
     assert refresh(second).status_code == 401
+    assert me(second) == 401
 
 
 def test_password_guessing_is_slowed_down(client, add_user, monkeypatch):

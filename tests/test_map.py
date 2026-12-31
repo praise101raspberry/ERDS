@@ -7,6 +7,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app.auth import jwt_handler
 from app.services import geocoder, live
+from tests.conftest import PASSWORD
 from tests.test_auth import INCIDENT, LOCATION, RESPONDER, VEHICLE
 
 
@@ -136,9 +137,11 @@ def test_live_updates_need_a_dispatcher(client, login):
                 pass
 
 
-def test_live_updates_stop_when_the_login_expires(client, staff, monkeypatch):
+def test_live_updates_stop_when_the_login_expires(
+    client, staff, token_for, monkeypatch
+):
     monkeypatch.setattr(jwt_handler, "ACCESS_TOKEN_EXPIRE_MINUTES", 2 / 60)
-    token = jwt_handler.create_access_token({"sub": "dispatcher"})
+    token = token_for("dispatcher")
 
     headers = {"Authorization": f"Bearer {token}"}
     with client.websocket_connect("/live", headers=headers) as console:
@@ -148,9 +151,50 @@ def test_live_updates_stop_when_the_login_expires(client, staff, monkeypatch):
     assert closed.value.code == 4401
 
 
+def test_live_updates_stop_when_the_password_changes(client, staff, login):
+    admin = login("admin")
+    ids = {
+        user["username"]: user["id"]
+        for user in client.get("/api/v1/users", headers=admin).json()
+    }
+
+    with client.websocket_connect("/live", headers=admin) as other:
+        with client.websocket_connect("/live", headers=staff) as console:
+            response = client.put(
+                f"/api/v1/users/{ids['dispatcher']}/password",
+                json={"password": "brand-new-pass"},
+                headers=admin,
+            )
+            assert response.status_code == 204
+
+            with pytest.raises(WebSocketDisconnect) as closed:
+                console.receive_json()
+
+        assert closed.value.code == 4401
+
+        # The old login cannot connect again, and other people stay connected
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect("/live", headers=staff):
+                pass
+
+        client.post("/incidents/", json=INCIDENT, headers=admin)
+        assert other.receive_json() == {"type": "changed"}
+
+        # Changing your own password does the same
+        client.put(
+            "/auth/password",
+            json={"current_password": PASSWORD, "new_password": "brand-new-pass"},
+            headers=admin,
+        )
+        with pytest.raises(WebSocketDisconnect):
+            other.receive_json()
+
+    assert not live._consoles
+
+
 def test_a_console_that_falls_behind_is_told_to_reload():
     async def scenario():
-        queue = live.connect()
+        queue = live.connect("dispatcher")
         for number in range(live.MAX_WAITING + 1):
             await live.broadcast({"type": "moved", "number": number})
         live.disconnect(queue)

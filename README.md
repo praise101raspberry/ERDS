@@ -125,6 +125,7 @@ Responders open `/app/` on the server in their phone's browser, and can add it t
 - Sharing stops when the phone is locked or the app is in the background. The app keeps the screen on while sharing.
 - The navigation button opens Google Maps, which then receives the incident's position.
 - A login lasts up to 12 hours while the app is open.
+- If a phone is lost, reset the responder's password on the Settings page. This ends their logins on every device.
 
 ### Running with Docker
 

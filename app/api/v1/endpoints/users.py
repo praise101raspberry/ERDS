@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -8,6 +8,7 @@ from app.auth.security import hash_password
 from app.dependencies.database import get_db
 from app.models.user import User
 from app.schemas.user import PasswordReset, RoleChange, UserCreate, UserResponse
+from app.services import live
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
@@ -67,11 +68,16 @@ def create_user(user: UserCreate, db: Session = Depends(get_db)):
 def reset_password(
     user_id: int,
     data: PasswordReset,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
+    """Set a new password, which also ends every login of this user."""
+
     user = find_user(user_id, db)
     user.hashed_password = hash_password(data.password)
     db.commit()
+
+    background.add_task(live.end_sessions, user.username)
 
 
 @router.put("/users/{user_id}/role", response_model=UserResponse)
