@@ -110,7 +110,23 @@ function updateVehicle(vehicle) {
     marker.setZIndexOffset(1000);
 }
 
+// Zoom out just far enough for new incidents outside the view, so none is missed.
+// Otherwise the map stays where the dispatcher left it
+function showNew(incidents) {
+    const outside = incidents
+        .map(incident => [incident.latitude, incident.longitude])
+        .filter(position => !map.getBounds().contains(position));
+
+    if (outside.length) {
+        const view = map.getBounds();
+        outside.forEach(position => view.extend(position));
+        map.fitBounds(view, { padding: [30, 30] });
+    }
+}
+
 function updateMap(incidents, vehicles) {
+    const added = incidents.filter(incident => !incidentMarkers.has(incident.id));
+
     removeMissing(incidentMarkers, incidents);
     removeMissing(vehicleMarkers, vehicles);
 
@@ -129,6 +145,7 @@ function updateMap(incidents, vehicles) {
     }
 
     vehicles.forEach(updateVehicle);
+    showNew(added);
 }
 
 // Fade vehicles that stop reporting, even when nothing else changes

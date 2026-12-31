@@ -76,10 +76,13 @@ Everything in the demo is made up, and nothing touches your real data.
 
 1. Connect your computer and phone to the same Wi-Fi.
 2. In a terminal, from the `backend` folder: `venv/bin/python -m scripts.demo --phone`
-3. On your phone, open the **Client's phone** address that the terminal shows, and log in with the username and password below it.
-4. Hold **HELP** for 2 seconds. The alert appears in the console, marked **(app)**.
-5. In the console, double-click it, choose a vehicle and dispatch it. Watch your phone.
+3. On your phone, open the **Client's phone** address that the terminal shows, including `https://`. The phone warns that the connection is not private, because your computer made the certificate itself. For this demo, continue: **Advanced > Proceed** on Android, or **Show Details > visit this website** on an iPhone.
+4. Log in with the username and password shown, and tap **Allow location**.
+5. Hold **HELP** for 2 seconds. The alert appears in the console, marked **(app)**.
+6. In the console, double-click it, choose a vehicle and dispatch it. Watch your phone.
 
-Your phone will not offer to share its location, because that needs a secure address. The demo uses a saved address instead.
+Your phone's real position goes to your own computer only, and is deleted when you close the demo. The map in the console zooms out by itself if you are outside Pretoria.
+
+**Never** tell clients to continue past such a warning. A real server has a proper certificate, so there it would mean that something is wrong.
 
 If the page does not open, a firewall may be blocking it. On Ubuntu, check with `sudo ufw status`.

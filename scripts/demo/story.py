@@ -7,6 +7,7 @@ from scripts.demo.data import (
     BASE,
     CALLOUTS,
     GUARD,
+    GUARD_VEHICLE,
     OPENING,
     OPERATOR,
     PHONE_USERS,
@@ -22,6 +23,9 @@ BETWEEN_CALLOUTS = 25
 
 # Degrees a tick. Faster than real driving, so that nobody has to wait
 RESPONDING = 0.0009
+
+# Someone trying the demo may be far away, so nobody drives longer than this
+LONGEST_DRIVE = 25
 PATROLLING = 0.0002
 PATROL_RADIUS = 0.018
 
@@ -46,6 +50,7 @@ class Guard:
         self.corner = position
         self.status = None
         self.waited = 0
+        self.speed = RESPONDING
 
     def patrol(self) -> None:
         if self.position == self.corner:
@@ -57,6 +62,10 @@ class Guard:
         self.position = move(self.position, self.corner, PATROLLING)
 
     def tick(self) -> None:
+        # Leave the vehicle to them, instead of dragging it back
+        if self.username == GUARD and self.has_a_real_phone():
+            return
+
         answer = self.story.send("GET", "/me/assignment", self.username)
         assignment = answer.json()["assignment"] if answer.is_success else None
         status = assignment and (assignment["id"], assignment["status"])
@@ -73,6 +82,17 @@ class Guard:
             "latitude": self.position[0], "longitude": self.position[1]
         })
 
+    def has_a_real_phone(self) -> bool:
+        """Whether somebody is sharing the location of this guard's vehicle."""
+
+        answer = self.story.send("GET", "/vehicles/", OPERATOR)
+
+        return answer.is_success and any(
+            vehicle["call_sign"] == GUARD_VEHICLE
+            and (vehicle["latitude"], vehicle["longitude"]) != self.position
+            for vehicle in answer.json()
+        )
+
     def respond(self, assignment: dict) -> None:
         incident = assignment["incident"]
         scene = self.position
@@ -83,10 +103,13 @@ class Guard:
         status = assignment["status"]
         done = None
 
-        if status == "Assigned" and self.waited >= BEFORE_LEAVING:
-            done = "En Route"
+        if status == "Assigned":
+            self.speed = max(
+                RESPONDING, math.dist(self.position, scene) / LONGEST_DRIVE
+            )
+            done = "En Route" if self.waited >= BEFORE_LEAVING else None
         elif status == "En Route":
-            self.position = move(self.position, scene, RESPONDING)
+            self.position = move(self.position, scene, self.speed)
             done = "On Scene" if self.position == scene else None
         elif status == "On Scene" and self.waited >= ON_SCENE:
             done = "Cleared"
