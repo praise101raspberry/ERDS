@@ -123,6 +123,17 @@ QPushButton#alarm {{
 QPushButton#alarm:hover {{ background: {ALARM_HOVER}; }}
 QPushButton#alarm:focus {{ border-color: white; }}
 
+#alarmBanner {{ background: {ALARM}; }}
+#alarmBanner QLabel {{ color: white; font-size: 16px; font-weight: bold; }}
+#alarmBanner QPushButton {{
+    background: white;
+    border-color: white;
+    color: {ALARM};
+    font-weight: bold;
+}}
+#alarmBanner QPushButton:hover {{ background: #FFE3E0; }}
+#alarmBanner QPushButton:focus {{ border-color: black; }}
+
 QLineEdit, QTextEdit {{
     background: {FIELD};
     border: 1px solid {BORDER};

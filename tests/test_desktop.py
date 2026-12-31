@@ -37,6 +37,7 @@ from pages.responders import RespondersPage
 from pages.settings import SettingsPage
 from pages.subscribers import SubscribersPage
 from pages.vehicles import VehiclesPage
+from services.alarm import SOUND, Alarm
 from services.api_client import APIClient, APIError
 from services.formatting import duration
 from services.live_updates import LiveUpdates
@@ -459,6 +460,83 @@ def test_dashboard_opens_an_incident_for_dispatch(dispatcher, monkeypatch):
     window.live.moved.emit({"id": 1})
     for page in (window.dashboard, window.map_page):
         assert page.map.calls[-1] == ("updateVehicle", {"id": 1})
+
+
+class FakeAlarm:
+    is_on = False
+
+    def can_be_heard(self):
+        return True
+
+    def start(self):
+        self.is_on = True
+
+    def stop(self):
+        self.is_on = False
+
+    def test(self):
+        pass
+
+
+def test_alarm_until_somebody_responds(dispatcher, monkeypatch):
+    monkeypatch.setattr(LiveUpdates, "start", lambda self: None)
+    monkeypatch.setattr(console, "Alarm", FakeAlarm)
+    window = console.DispatcherWindow(
+        dispatcher, {"username": "dispatcher", "role": "dispatcher"}
+    )
+    banner, alarm = window.banner, window.alarm
+    critical = {**INCIDENT, "priority": "Critical"}
+
+    dispatcher.create_incident(INCIDENT)
+    window.show_changes()
+    assert banner.isHidden() and not alarm.is_on
+
+    # On a page that does not show incidents
+    window.navigation.setCurrentRow(4)
+    first = dispatcher.create_incident({**critical, "address": "<b>1</b> Street"})
+    window.show_changes()
+    assert not banner.isHidden() and alarm.is_on
+    assert "Fire: <b>1</b> Street" in banner.label.text()
+
+    # Silence is only for what is already known, and the banner stays
+    banner.silence_button.click()
+    window.check_critical()
+    assert not alarm.is_on and not banner.isHidden()
+    second = dispatcher.create_incident(critical)
+    window.check_critical()
+    assert alarm.is_on
+    assert "2 critical incidents" in banner.label.text()
+
+    # The one that has waited longest is ready to be dispatched
+    banner.dispatch_button.click()
+    assert not alarm.is_on
+    assert window.pages.currentWidget() is window.dispatch_page
+    assert [i["id"] for i in window.dispatch_page.incidents.selected()] == [first["id"]]
+
+    for number, incident in enumerate((first, second)):
+        vehicle = dispatcher.create_vehicle({"call_sign": f"A{number}", "service": "Fire"})
+        dispatcher.dispatch(incident["id"], [vehicle["id"]])
+    window.check_critical()
+    assert banner.isHidden()
+
+    # A problem with the server does not hide a warning
+    dispatcher.create_incident(critical)
+    window.check_critical()
+    monkeypatch.setattr("services.api_client.requests.request", fail_to_connect)
+    window.check_critical()
+    assert not banner.isHidden() and alarm.is_on
+
+    window.close()
+    assert not alarm.is_on
+
+
+def test_real_alarm_starts_and_stops(qt):
+    alarm = Alarm()
+    alarm.start()
+    assert alarm.is_on
+    alarm.stop()
+    assert not alarm.is_on
+    assert SOUND.stat().st_size > 10_000
 
 
 def test_incidents_page_shows_open_and_urgent_ones_first(dispatcher):

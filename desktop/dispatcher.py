@@ -1,7 +1,7 @@
 import os
 import sys
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -19,7 +19,8 @@ from PyQt6.QtWidgets import (
 import theme
 from login import LoginDialog
 from pages.map import MapPage
-from services.api_client import APIClient
+from services.alarm import Alarm
+from services.api_client import APIClient, APIError
 from services.live_updates import LiveUpdates
 
 from pages.dashboard import DashboardPage
@@ -30,6 +31,10 @@ from pages.subscribers import SubscribersPage
 from pages.vehicles import VehiclesPage
 from pages.reports import ReportsPage
 from pages.settings import SettingsPage
+from widgets.alarm_banner import AlarmBanner
+
+# Live updates arrive at once. This is for when that connection is broken
+CHECK_CRITICAL_MS = 15000
 
 
 class DispatcherWindow(QMainWindow):
@@ -40,6 +45,7 @@ class DispatcherWindow(QMainWindow):
         self.logging_in = False
         self.logged_out = False
         self.api.on_session_expired = self.log_in_again
+        self.alarm = Alarm()
 
         self.setWindowTitle(f"{theme.NAME} Dispatcher Console")
         self.resize(1500, 900)
@@ -58,7 +64,13 @@ class DispatcherWindow(QMainWindow):
         self.live.connection_changed.connect(self.show_connection)
         self.live.start()
 
+        self.critical_timer = QTimer(self)
+        self.critical_timer.timeout.connect(self.check_critical)
+        self.critical_timer.start(CHECK_CRITICAL_MS)
+
     def closeEvent(self, event):
+        self.critical_timer.stop()
+        self.alarm.stop()
         self.live.stop()
         super().closeEvent(event)
 
@@ -145,7 +157,7 @@ class DispatcherWindow(QMainWindow):
         vehicles = VehiclesPage(self.api)
         subscribers = SubscribersPage(self.api)
         reports = ReportsPage(self.api)
-        self.settings_page = SettingsPage(self.api, user)
+        self.settings_page = SettingsPage(self.api, user, self.alarm)
 
         self.pages.addWidget(self.dashboard)
         self.pages.addWidget(incidents)
@@ -158,7 +170,14 @@ class DispatcherWindow(QMainWindow):
         self.pages.addWidget(self.settings_page)
 
         layout.addWidget(sidebar)
-        layout.addWidget(self.pages, 1)
+
+        self.banner = AlarmBanner(self.alarm)
+        self.banner.chosen.connect(self.dispatch_incident)
+        content = QVBoxLayout()
+        content.setSpacing(0)
+        content.addWidget(self.banner)
+        content.addWidget(self.pages, 1)
+        layout.addLayout(content, 1)
 
         central_widget.setLayout(layout)
 
@@ -184,6 +203,21 @@ class DispatcherWindow(QMainWindow):
         if hasattr(current, "refresh"):
             current.refresh()
 
+        self.check_critical()
+
+    def check_critical(self):
+        """Look for critical incidents, whichever page is open."""
+
+        # Without a login there is nothing to ask, and the login window is enough
+        if not self.api.token:
+            return
+
+        try:
+            self.banner.show_incidents(self.api.get_active_incidents())
+        except APIError:
+            # Keep warning about the last known ones. The status bar shows the rest
+            pass
+
     def dispatch_incident(self, incident_id):
         """Open the Dispatch page with an incident already selected."""
 
@@ -193,6 +227,9 @@ class DispatcherWindow(QMainWindow):
 
     def show_changes(self):
         """Reload the page being viewed. Others reload when they are opened."""
+
+        # First, so that a slow page cannot delay the alarm
+        self.check_critical()
 
         current = self.pages.currentWidget()
 

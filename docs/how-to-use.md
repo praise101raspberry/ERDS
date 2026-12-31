@@ -38,8 +38,11 @@
 
 ## Operators: running the control room
 
-1. **Watch the Dashboard.** The Critical card is red while a critical incident is open.
-2. **Double-click an incident** to open it for dispatching.
+1. **Listen for the alarm.** When a critical incident is waiting for a unit, a red banner appears on every page and the alarm sounds until somebody responds.
+   - **Dispatch now** opens the incident that has waited longest.
+   - **Silence** stops the sound, but the banner stays until a unit is sent. A new critical incident sounds the alarm again.
+   - At the start of every shift, press **Test the alarm sound** on the Settings page.
+2. **Double-click an incident** on the Dashboard to open it for dispatching.
 3. **Choose one or more free vehicles**, then press **Dispatch selected units**.
 4. **Follow it on the map.** Guards update their own status. If one cannot, set it for them on the Dispatch page.
 5. **Close the incident** on the Incidents page once the guards have left: double-click it and set the status to Closed.

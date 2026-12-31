@@ -19,12 +19,16 @@ from widgets.page import Page
 
 class SettingsPage(Page):
 
-    def __init__(self, api, user):
+    def __init__(self, api, user, alarm=None):
         super().__init__(api, "Settings", "settings")
 
         self.user_label = QLabel()
         password_row = QHBoxLayout()
         self.add_button(password_row, "Change my password", self.change_password)
+
+        if alarm:
+            self.add_button(password_row, "Test the alarm sound", alarm.test)
+
         password_row.addStretch()
 
         mine = QGroupBox("My account")
