@@ -57,7 +57,14 @@ class MapPage(QWidget):
             print(f"Loaded {len(incidents)} incidents")
 
             js = f"""
+            console.log("Python is calling updateIncidents");
+
+            if (typeof updateIncidents === 'function') {{
+                console.log("Function exists");
                 updateIncidents({json.dumps(incidents)});
+            }} else {{
+                console.log("Function NOT FOUND");
+            }}
             """
 
             self.browser.page().runJavaScript(js)

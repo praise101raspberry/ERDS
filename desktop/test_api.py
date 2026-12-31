@@ -2,6 +2,12 @@ from services.api_client import APIClient
 
 api = APIClient()
 
+incidents = api.get_incidents()
+
+print(incidents)from services.api_client import APIClient
+
+api = APIClient()
+
 try:
     # If login is required
     # api.login("admin", "your_password")

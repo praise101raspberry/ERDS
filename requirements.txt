@@ -32,6 +32,8 @@ pydantic_core==2.46.4
 Pygments==2.20.0
 PyQt6==6.11.0
 PyQt6-Qt6==6.11.1
+PyQt6-WebEngine==6.11.0
+PyQt6-WebEngine-Qt6==6.11.1
 PyQt6_sip==13.11.1
 pytest==9.1.1
 pytest-cov==7.1.0
