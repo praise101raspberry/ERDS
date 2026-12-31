@@ -4,7 +4,7 @@ from alembic import context
 
 from app.core.config import DATABASE_URL
 from app.database.database import Base, engine
-from app.models import incident, user  # noqa: F401  registers the tables on Base
+import app.models  # noqa: F401  registers the tables on Base
 
 config = context.config
 

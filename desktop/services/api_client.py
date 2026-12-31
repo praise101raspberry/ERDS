@@ -102,3 +102,36 @@ class APIClient:
 
     def get_map_incidents(self):
         return self._request("GET", "/map/incidents")
+
+    def get_vehicles(self):
+        return self._request("GET", "/vehicles/")
+
+    def create_vehicle(self, data):
+        return self._request("POST", "/vehicles/", data)
+
+    def update_vehicle(self, vehicle_id, data):
+        return self._request("PUT", f"/vehicles/{vehicle_id}", data)
+
+    def get_responders(self):
+        return self._request("GET", "/responders/")
+
+    def create_responder(self, data):
+        return self._request("POST", "/responders/", data)
+
+    def update_responder(self, responder_id, data):
+        return self._request("PUT", f"/responders/{responder_id}", data)
+
+    def get_active_assignments(self):
+        return self._request("GET", "/assignments/?active=true")
+
+    def dispatch(self, incident_id, vehicle_ids):
+        return self._request(
+            "POST",
+            "/assignments/",
+            {"incident_id": incident_id, "vehicle_ids": vehicle_ids}
+        )
+
+    def set_assignment_status(self, assignment_id, status):
+        return self._request(
+            "PUT", f"/assignments/{assignment_id}/status", {"status": status}
+        )

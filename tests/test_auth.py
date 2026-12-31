@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from tests.conftest import PASSWORD
@@ -10,6 +12,8 @@ INCIDENT = {
     "address": "1 Test Street",
     "description": "",
 }
+VEHICLE = {"call_sign": "AMB-1", "service": "EMS"}
+RESPONDER = {"full_name": "Test Medic", "phone": "", "service": "EMS"}
 LOCATION = {"latitude": -25.7, "longitude": 28.2}
 NEW_USER = {"username": "new", "email": "new@example.com", "password": PASSWORD}
 
@@ -28,6 +32,15 @@ ROUTES = [
     ("GET", "/api/v1/users", None, {"admin"}),
     ("POST", "/api/v1/users", NEW_USER, {"admin"}),
     ("PUT", "/api/v1/users/99/password", {"password": PASSWORD}, {"admin"}),
+    ("GET", "/vehicles/", None, STAFF),
+    ("POST", "/vehicles/", VEHICLE, STAFF),
+    ("PUT", "/vehicles/1", VEHICLE, STAFF),
+    ("GET", "/responders/", None, STAFF),
+    ("POST", "/responders/", RESPONDER, STAFF),
+    ("PUT", "/responders/1", RESPONDER, STAFF),
+    ("GET", "/assignments/", None, STAFF),
+    ("POST", "/assignments/", {"incident_id": 1, "vehicle_ids": [1]}, STAFF),
+    ("PUT", "/assignments/1/status", {"status": "En Route"}, STAFF),
 ]
 
 
@@ -46,12 +59,12 @@ def test_every_route_is_covered(client):
     public = {("GET", "/"), ("GET", "/health"), ("POST", "/auth/login")}
 
     found = {
-        (method.upper(), path)
+        (method.upper(), re.sub(r"{\w+}", "ID", path))
         for path, methods in client.get("/openapi.json").json()["paths"].items()
         for method in methods
     }
     covered = {
-        (method, path.replace("/1", "/{incident_id}").replace("/99", "/{user_id}"))
+        (method, re.sub(r"/\d+", "/ID", path))
         for method, path, _, _ in ROUTES
     }
 

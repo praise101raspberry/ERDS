@@ -47,6 +47,9 @@ class MapPage(QWidget):
 
         self.refresh_map()
 
+    def refresh(self):
+        self.refresh_map()
+
     def refresh_map(self):
 
         try:

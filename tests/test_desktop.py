@@ -10,8 +10,13 @@ pytest.importorskip("PyQt6.QtWidgets", exc_type=ImportError)
 
 from PyQt6.QtWidgets import QApplication
 
+from dialogs.responder_dialog import ResponderDialog
+from dialogs.vehicle_dialog import VehicleDialog
 from login import LoginDialog
+from pages.dispatch import DispatchPage
 from pages.incidents import IncidentsPage
+from pages.responders import RespondersPage
+from pages.vehicles import VehiclesPage
 from services.api_client import APIClient, APIError
 
 
@@ -107,3 +112,91 @@ def test_validation_errors_are_readable(api, add_user):
 
     with pytest.raises(APIError, match="^Address: String should have at least 1"):
         api.create_incident({**INCIDENT, "address": ""})
+
+
+@pytest.fixture
+def dispatcher(api, add_user):
+    add_user("dispatcher", "dispatcher")
+    api.login("dispatcher", PASSWORD)
+
+    return api
+
+
+def rows(table):
+    return [
+        [table.item(row, column).text() for column in range(table.columnCount())]
+        for row in range(table.rowCount())
+    ]
+
+
+def test_dispatch_page(dispatcher):
+    low = dispatcher.create_incident({**INCIDENT, "priority": "Low"})
+    critical = dispatcher.create_incident({**INCIDENT, "priority": "Critical"})
+    for call_sign in ("A", "B", "C"):
+        dispatcher.create_vehicle({"call_sign": call_sign, "service": "EMS"})
+
+    page = DispatchPage(dispatcher)
+    page.refresh()
+    assert [row[0] for row in rows(page.incidents)] == [
+        critical["incident_number"], low["incident_number"]
+    ]
+
+    page.dispatch()
+    assert "Select an incident" in page.error_label.text()
+
+    page.incidents.selectRow(0)
+    page.vehicles.selectRow(0)
+    page.vehicles.selectRow(1)
+    page.dispatch()
+
+    assert page.error_label.isHidden()
+    assert [row[0] for row in rows(page.vehicles)] == ["C"]
+    assert [row[0] for row in rows(page.units)] == ["A", "B"]
+    assert rows(page.incidents)[0][3] == "Assigned"
+
+    page.units.selectRow(0)
+    page.set_status("On Scene")
+    assert rows(page.units)[0][2] == "On Scene"
+
+    # The unit is still selected after the reload, and errors stay visible
+    page.set_status("En Route")
+    assert page.error_label.text() == "A is already On Scene"
+    assert not page.error_label.isHidden()
+
+    page.set_status("Cleared")
+    assert [row[0] for row in rows(page.vehicles)] == ["A", "C"]
+
+
+def test_vehicle_and_responder_pages(dispatcher):
+    dialog = VehicleDialog(dispatcher.create_vehicle)
+    dialog.submit()
+    assert dialog.error_label.text().startswith("Call sign:")
+    assert dialog.result() != dialog.DialogCode.Accepted
+
+    dialog.call_sign.setText("AMB-1")
+    dialog.service.setCurrentText("EMS")
+    dialog.submit()
+    assert dialog.result() == dialog.DialogCode.Accepted
+
+    responders = RespondersPage(dispatcher)
+    responders.refresh()
+
+    dialog = ResponderDialog(dispatcher.create_responder, responders.vehicles)
+    dialog.full_name.setText("Test Medic")
+    dialog.vehicle.setCurrentIndex(1)
+    dialog.submit()
+
+    responders.refresh()
+    assert rows(responders.table) == [["Test Medic", "", "Police", "AMB-1", "On duty"]]
+
+    # Editing starts from the saved values
+    saved = responders.table.record(0)
+    dialog = ResponderDialog(None, responders.vehicles, saved)
+    assert dialog.data() == {
+        key: saved[key]
+        for key in ("full_name", "phone", "service", "vehicle_id", "on_duty")
+    }
+
+    vehicles = VehiclesPage(dispatcher)
+    vehicles.refresh()
+    assert rows(vehicles.table) == [["AMB-1", "EMS", "Available", "", "Test Medic"]]

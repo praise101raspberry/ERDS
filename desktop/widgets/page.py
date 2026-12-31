@@ -1,0 +1,68 @@
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from services.api_client import APIError
+
+
+class Page(QWidget):
+    """A screen with a title, a refresh button and a place for errors.
+
+    Subclasses implement load(), which may raise APIError.
+    """
+
+    def __init__(self, api, title):
+        super().__init__()
+
+        self.api = api
+
+        self.content = QVBoxLayout(self)
+        self.header = QHBoxLayout()
+
+        label = QLabel(title)
+        label.setStyleSheet("font-size:22px; font-weight:bold;")
+
+        self.header.addWidget(label)
+        self.header.addStretch()
+        self.add_button(self.header, "🔄 Refresh", self.refresh)
+
+        self.error_label = QLabel()
+        self.error_label.setWordWrap(True)
+        self.error_label.setStyleSheet("color:#C0392B; font-weight:bold;")
+        self.error_label.hide()
+
+        self.content.addLayout(self.header)
+        self.content.addWidget(self.error_label)
+
+    def add_button(self, layout, text, action):
+        button = QPushButton(text)
+        button.clicked.connect(lambda: action())
+        layout.addWidget(button)
+
+        return button
+
+    def show_error(self, message):
+        self.error_label.setText(message)
+        self.error_label.setVisible(bool(message))
+
+    def load(self):
+        raise NotImplementedError
+
+    def refresh(self):
+        """Reload from the server. On failure, keep showing the last data."""
+
+        try:
+            self.load()
+        except APIError as error:
+            self.show_error(f"Could not refresh: {error}")
+        else:
+            self.show_error("")
+
+    def perform(self, action):
+        """Run a change, then reload to show what is true on the server."""
+
+        try:
+            action()
+        except APIError as error:
+            self.refresh()
+            self.show_error(str(error))
+        else:
+            self.refresh()

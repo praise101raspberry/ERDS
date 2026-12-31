@@ -22,6 +22,8 @@ This project is being developed as both a portfolio project and a large-scale so
 - User Model with Roles (admin, dispatcher, responder)
 - User Authentication (JWT)
 - Incident Management
+- Vehicles and Responders
+- Dispatch Engine
 - Database Migrations (Alembic)
 - REST API Foundation
 - Swagger Documentation
@@ -29,7 +31,6 @@ This project is being developed as both a portfolio project and a large-scale so
 
 ### Planned Features
 
-- Dispatch Engine
 - OpenStreetMap Integration
 - Vehicle Tracking
 - PyQt6 Dispatcher Console
@@ -89,8 +90,16 @@ Run the tests with `python -m pytest`. They use a temporary database, never the 
 | Role | Access |
 |---|---|
 | admin | Everything, including managing accounts |
-| dispatcher | Dispatcher console, incidents, map and tracker |
+| dispatcher | Dispatcher console, incidents, vehicles, responders, dispatching, map and tracker |
 | responder | Can log in and send their location |
+
+### How dispatching works
+
+- A unit moves forward through Assigned, En Route, On Scene and Cleared. Steps can be skipped, but not reversed.
+- A vehicle can only be at one incident at a time.
+- While units are active, the incident takes the status of the most advanced one.
+- If every unit is called off before arriving, the incident goes back to New.
+- After the last unit leaves the scene, a dispatcher closes the incident. Closing it clears any remaining units.
 
 ---
 

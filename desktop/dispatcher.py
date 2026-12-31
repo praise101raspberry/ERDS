@@ -77,10 +77,10 @@ class DispatcherWindow(QMainWindow):
 
         dashboard = DashboardPage()
         incidents = IncidentsPage(self.api)
-        dispatch = DispatchPage()
+        dispatch = DispatchPage(self.api)
         map_page = MapPage(self.api)
-        responders = RespondersPage()
-        vehicles = VehiclesPage()
+        responders = RespondersPage(self.api)
+        vehicles = VehiclesPage(self.api)
         reports = ReportsPage()
         settings = SettingsPage()
 
@@ -112,6 +112,12 @@ class DispatcherWindow(QMainWindow):
 
         self.pages.setCurrentIndex(pages[page])
         self.statusBar().showMessage(f"Current Page: {page}")
+
+        # Show current data, as other pages and dispatchers may have changed it
+        current = self.pages.currentWidget()
+
+        if hasattr(current, "refresh"):
+            current.refresh()
 
     def create_status_bar(self):
         status = QStatusBar()

@@ -13,6 +13,7 @@ from app.schemas.incident import (
     IncidentUpdate,
     Status,
 )
+from app.services.dispatch import change_incident_status, lock_incident
 
 router = APIRouter(
     prefix="/incidents",
@@ -39,9 +40,11 @@ def update_incident(
     updated: IncidentUpdate,
     db: Session = Depends(get_db),
 ):
-    incident = find_incident(incident_id, db)
+    incident = lock_incident(incident_id, db)
 
-    for field, value in updated.model_dump(mode="json").items():
+    change_incident_status(incident, updated.status.value)
+
+    for field, value in updated.model_dump(mode="json", exclude={"status"}).items():
         setattr(incident, field, value)
 
     db.commit()

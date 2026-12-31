@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.database.database import Base
@@ -23,3 +24,5 @@ class Incident(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+
+    assignments = relationship("Assignment", back_populates="incident")

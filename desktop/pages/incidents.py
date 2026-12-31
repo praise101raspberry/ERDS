@@ -126,6 +126,9 @@ class IncidentsPage(QWidget):
         if dialog.exec():
             self.load_incidents()
 
+    def refresh(self):
+        self.load_incidents()
+
     def load_incidents(self):
         try:
             incidents = self.api.get_incidents()

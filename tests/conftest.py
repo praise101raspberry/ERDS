@@ -27,7 +27,7 @@ PASSWORD_HASH = hash_password(PASSWORD)
 def db_factory(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path}/test.db")
     Base.metadata.create_all(engine)
-    yield sessionmaker(bind=engine)
+    yield sessionmaker(autoflush=False, bind=engine)
     engine.dispose()
 
 
