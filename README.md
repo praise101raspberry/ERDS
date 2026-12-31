@@ -10,7 +10,7 @@ Siyeza is a Computer-Aided Dispatch (CAD) system designed to support emergency r
 
 The system enables emergency call handling, incident management, vehicle dispatch, responder tracking, and real-time monitoring.
 
-This project is being developed as both a portfolio project and a large-scale software engineering project using Agile (Scrum) principles.
+Siyeza is in active development, using Agile (Scrum) principles.
 
 ---
 
@@ -192,8 +192,4 @@ backend/
 
 ## Author
 
-Dev Praise
-
-Electrical Engineering Student
-
-Emergency Response & Dispatch System Developer
+**Dev Praise**, Founder and Developer of Siyeza
