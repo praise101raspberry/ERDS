@@ -212,8 +212,9 @@ class IncidentsPage(QWidget):
             if incident["status"] != "Closed":
                 active += 1
 
-            if incident["priority"] == "Critical":
-                critical += 1
+                # Open ones only, as on the Dashboard
+                if incident["priority"] == "Critical":
+                    critical += 1
 
             if incident["status"] == "New":
                 new += 1

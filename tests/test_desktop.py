@@ -110,6 +110,21 @@ def test_incidents_page_survives_the_server_going_down(api, add_user, monkeypatc
     assert IncidentsPage(api).table.rowCount() == 0
 
 
+def test_incidents_page_counts_only_open_critical_incidents(dispatcher):
+    critical = {**INCIDENT, "priority": "Critical"}
+    dispatcher.create_incident(critical)
+    closed = dispatcher.create_incident(critical)
+    dispatcher.update_incident(closed["id"], {**critical, "status": "Closed"})
+
+    page = IncidentsPage(dispatcher)
+    dashboard = DashboardPage(dispatcher)
+    dashboard.refresh()
+
+    assert page.critical_card.value.text() == "1"
+    assert dashboard.cards["critical_incidents"].value.text() == "1"
+    assert page.total_card.value.text() == "2"
+
+
 def test_expired_session_asks_for_login_and_retries(api, add_user):
     add_user("dispatcher", "dispatcher")
     api.token = "expired"
