@@ -5,17 +5,16 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtWidgets import QWidget, QVBoxLayout
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from pages.web_page import WebPage
-from services.api_client import APIClient
 
 
 class MapPage(QWidget):
 
-    def __init__(self):
+    def __init__(self, api):
         super().__init__()
 
         print("Map page loaded")
 
-        self.api = APIClient()
+        self.api = api
 
         layout = QVBoxLayout(self)
 

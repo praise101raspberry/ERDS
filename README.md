@@ -19,15 +19,16 @@ This project is being developed as both a portfolio project and a large-scale so
 - FastAPI Backend
 - PostgreSQL Database
 - SQLAlchemy ORM
-- User Model
+- User Model with Roles (admin, dispatcher, responder)
+- User Authentication (JWT)
+- Incident Management
+- Database Migrations (Alembic)
 - REST API Foundation
 - Swagger Documentation
 - Git & GitHub Integration
 
 ### Planned Features
 
-- User Authentication (JWT)
-- Incident Management
 - Dispatch Engine
 - OpenStreetMap Integration
 - Vehicle Tracking
@@ -60,12 +61,48 @@ Future
 
 ---
 
+## Getting Started
+
+Run these from the `backend` folder, with the virtual environment active.
+
+1. Install the dependencies: `pip install -r requirements.txt`
+2. Create a `.env` file with your PostgreSQL address and a random secret key:
+
+   ```
+   DATABASE_URL=postgresql://user:password@localhost:5432/erds
+   SECRET_KEY=<output of: python -c "import secrets; print(secrets.token_hex(32))">
+   ```
+
+3. Create or update the database tables: `alembic upgrade head`
+4. Create the admin account: `python -m scripts.create_admin`
+5. Start the server: `uvicorn app.main:app --reload`
+6. In a second terminal, start the dispatcher console: `python desktop/dispatcher.py`
+
+If your database was created before migrations were added, run `alembic stamp 0001` once before step 3.
+
+Admins create the other accounts through `POST /api/v1/users`, for example from the API docs at http://localhost:8000/docs.
+
+Run the tests with `python -m pytest`. They use a temporary database, never the one in `.env`.
+
+### Roles
+
+| Role | Access |
+|---|---|
+| admin | Everything, including managing accounts |
+| dispatcher | Dispatcher console, incidents, map and tracker |
+| responder | Can log in and send their location |
+
+---
+
 ## Project Structure
 
 backend/
-├── app/
+├── app/            API
+├── desktop/        PyQt6 dispatcher console
+├── migrations/     Database migrations
+├── scripts/
 ├── tests/
-├── requirements
+├── requirements.txt
 └── README.md
 
 ---

@@ -12,15 +12,14 @@ from PyQt6.QtWidgets import (
 )
 
 from PyQt6.QtCore import Qt
-from services.api_client import APIClient
 
 class IncidentDetailsDialog(QDialog):
 
-    def __init__(self, incident, parent=None):
+    def __init__(self, api, incident, parent=None):
         super().__init__(parent)
 
         self.incident = incident
-        self.api = APIClient()
+        self.api = api
 
         self.setWindowTitle("Incident Details")
         self.resize(550, 500)

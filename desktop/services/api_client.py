@@ -1,78 +1,104 @@
 import requests
 
 BASE_URL = "http://127.0.0.1:8000"
+TIMEOUT_SECONDS = 10
+
+
+class APIError(Exception):
+    """A failed request, with a message that can be shown to the user."""
+
+    def __init__(self, message, status_code=None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def error_message(response):
+    try:
+        detail = response.json()["detail"]
+    except (ValueError, KeyError, TypeError):
+        return f"The server reported an error ({response.status_code})."
+
+    if isinstance(detail, list):
+        # Validation errors: one entry per invalid field
+        return "\n".join(
+            f"{str(error['loc'][-1]).replace('_', ' ').capitalize()}: {error['msg']}"
+            for error in detail
+        )
+
+    return str(detail)
 
 
 class APIClient:
+    """Talks to the backend. The whole app shares one, so it shares one login."""
+
     def __init__(self):
         self.base_url = BASE_URL
         self.token = None
 
-    def set_token(self, token: str):
-        self.token = token
+        # Called when the login has expired. Returns True once logged in again.
+        self.on_session_expired = None
 
-    def _headers(self):
-        headers = {
-            "Content-Type": "application/json"
-        }
+    def _send(self, method, path, data):
+        headers = {}
 
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
 
-        return headers
+        try:
+            return requests.request(
+                method,
+                f"{self.base_url}{path}",
+                json=data,
+                headers=headers,
+                timeout=TIMEOUT_SECONDS,
+            )
+        except requests.RequestException as error:
+            raise APIError("Cannot reach the ERDS server.") from error
+
+    def _request(self, method, path, data=None):
+        response = self._send(method, path, data)
+
+        # A 401 from /auth/ is a failed login, not an expired session
+        if response.status_code == 401 and not path.startswith("/auth/"):
+            self.token = None
+
+            if self.on_session_expired and self.on_session_expired():
+                response = self._send(method, path, data)
+
+        if not response.ok:
+            raise APIError(error_message(response), response.status_code)
+
+        return response.json()
 
     def login(self, username, password):
-        response = requests.post(
-            f"{self.base_url}/auth/login",
-            json={
+        """Log in and return the user's details."""
+
+        self.token = None
+
+        data = self._request(
+            "POST",
+            "/auth/login",
+            {
                 "username": username,
                 "password": password
-            },
-            headers=self._headers()
+            }
         )
 
-        response.raise_for_status()
-
-        data = response.json()
         self.token = data["access_token"]
 
-        return data
+        return self._request("GET", "/auth/me")
+
+    def logout(self):
+        self.token = None
 
     def get_incidents(self):
-        response = requests.get(
-            f"{self.base_url}/incidents/",
-            headers=self._headers()
-        )
-
-        response.raise_for_status()
-        return response.json()
+        return self._request("GET", "/incidents/")
 
     def create_incident(self, incident):
-        response = requests.post(
-            f"{self.base_url}/incidents/",
-            json=incident,
-            headers=self._headers()
-        )
+        return self._request("POST", "/incidents/", incident)
 
-        response.raise_for_status()
-        return response.json()
-    
     def update_incident(self, incident_id, data):
-        response = requests.put(
-            f"{self.base_url}/incidents/{incident_id}",
-            json=data,
-            headers=self._headers()
-        )
-
-        response.raise_for_status()
-        return response.json()
+        return self._request("PUT", f"/incidents/{incident_id}", data)
 
     def get_map_incidents(self):
-        response = requests.get(
-            f"{self.base_url}/map/incidents",
-            headers=self._headers()
-        )
-
-        response.raise_for_status()
-
-        return response.json()
+        return self._request("GET", "/map/incidents")

@@ -12,16 +12,17 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 from dialogs.incident_details_dialog import IncidentDetailsDialog
 
-from services.api_client import APIClient
+from services.api_client import APIError
 from dialogs.new_incident_dialog import NewIncidentDialog
 from widgets.stat_card import StatCard
 
 class IncidentsPage(QWidget):
 
-    def __init__(self):
+    def __init__(self, api):
         super().__init__()
 
-        self.api = APIClient()
+        self.api = api
+        self.incidents = []
 
         layout = QVBoxLayout()
 
@@ -46,6 +47,12 @@ class IncidentsPage(QWidget):
         header.addWidget(refresh_btn)
 
         layout.addLayout(header)
+
+        self.error_label = QLabel()
+        self.error_label.setStyleSheet("color:#C0392B; font-weight:bold;")
+        self.error_label.hide()
+
+        layout.addWidget(self.error_label)
 
         stats_layout = QHBoxLayout()
 
@@ -107,14 +114,14 @@ class IncidentsPage(QWidget):
 
         incident = self.incidents[row]
 
-        dialog = IncidentDetailsDialog(incident, self)
+        dialog = IncidentDetailsDialog(self.api, incident, self)
 
         if dialog.exec():
             self.load_incidents()
 
     def new_incident(self):
 
-        dialog = NewIncidentDialog(self)
+        dialog = NewIncidentDialog(self.api, self)
 
         if dialog.exec():
             self.load_incidents()
@@ -122,71 +129,75 @@ class IncidentsPage(QWidget):
     def load_incidents(self):
         try:
             incidents = self.api.get_incidents()
-            self.incidents = incidents
+        except APIError as error:
+            # Keep showing the last known incidents
+            self.error_label.setText(f"Could not refresh incidents: {error}")
+            self.error_label.show()
+            return
 
-            self.table.setRowCount(len(incidents))
+        self.error_label.hide()
+        self.incidents = incidents
 
-            for row, incident in enumerate(incidents):
+        self.table.setRowCount(len(incidents))
 
-                self.table.setItem(
-                    row, 0,
-                    QTableWidgetItem(incident["incident_number"])
-                )
+        for row, incident in enumerate(incidents):
 
-                self.table.setItem(
-                    row, 1,
-                    QTableWidgetItem(incident["incident_type"])
-                )
+            self.table.setItem(
+                row, 0,
+                QTableWidgetItem(incident["incident_number"])
+            )
 
-                priority_item = QTableWidgetItem(incident["priority"])
+            self.table.setItem(
+                row, 1,
+                QTableWidgetItem(incident["incident_type"])
+            )
 
-                if incident["priority"] == "Critical":
-                    priority_item.setBackground(Qt.GlobalColor.red)
+            priority_item = QTableWidgetItem(incident["priority"])
 
-                elif incident["priority"] == "High":
-                    priority_item.setBackground(Qt.GlobalColor.darkYellow)
+            if incident["priority"] == "Critical":
+                priority_item.setBackground(Qt.GlobalColor.red)
 
-                elif incident["priority"] == "Medium":
-                    priority_item.setBackground(Qt.GlobalColor.yellow)
+            elif incident["priority"] == "High":
+                priority_item.setBackground(Qt.GlobalColor.darkYellow)
 
-                elif incident["priority"] == "Low":
-                    priority_item.setBackground(Qt.GlobalColor.green)
+            elif incident["priority"] == "Medium":
+                priority_item.setBackground(Qt.GlobalColor.yellow)
 
-                self.table.setItem(row, 2, priority_item)
+            elif incident["priority"] == "Low":
+                priority_item.setBackground(Qt.GlobalColor.green)
 
-                status_item = QTableWidgetItem(incident["status"])
+            self.table.setItem(row, 2, priority_item)
 
-                status = incident["status"]
+            status_item = QTableWidgetItem(incident["status"])
 
-                if status == "New":
-                    status_item.setBackground(Qt.GlobalColor.green)
+            status = incident["status"]
 
-                elif status == "Assigned":
-                    status_item.setBackground(Qt.GlobalColor.yellow)
+            if status == "New":
+                status_item.setBackground(Qt.GlobalColor.green)
 
-                elif status == "En Route":
-                    status_item.setBackground(Qt.GlobalColor.cyan)
+            elif status == "Assigned":
+                status_item.setBackground(Qt.GlobalColor.yellow)
 
-                elif status == "On Scene":
-                    status_item.setBackground(Qt.GlobalColor.blue)
+            elif status == "En Route":
+                status_item.setBackground(Qt.GlobalColor.cyan)
 
-                elif status == "Closed":
-                    status_item.setBackground(Qt.GlobalColor.lightGray)
+            elif status == "On Scene":
+                status_item.setBackground(Qt.GlobalColor.blue)
 
-                self.table.setItem(row, 3, status_item)
+            elif status == "Closed":
+                status_item.setBackground(Qt.GlobalColor.lightGray)
 
-                self.table.setItem(
-                    row, 4,
-                    QTableWidgetItem(incident["caller_name"])
-                )
+            self.table.setItem(row, 3, status_item)
 
-                self.table.setItem(
-                    row, 5,
-                    QTableWidgetItem(incident["caller_phone"])
-                )
+            self.table.setItem(
+                row, 4,
+                QTableWidgetItem(incident["caller_name"])
+            )
 
-        except Exception as e:
-            print("Failed to load incidents:", e)
+            self.table.setItem(
+                row, 5,
+                QTableWidgetItem(incident["caller_phone"])
+            )
 
         # Calculate statistics
         active = 0
@@ -209,6 +220,9 @@ class IncidentsPage(QWidget):
         self.critical_card.setValue(critical)
         self.new_card.setValue(new)
         self.total_card.setValue(len(incidents))
+
+        # Rows may have changed, so apply the current search again
+        self.filter_table(self.search.text())
 
     def filter_table(self, text):
 

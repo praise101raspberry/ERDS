@@ -26,11 +26,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Create test environment
-        run: |
-          echo "DATABASE_URL=sqlite:///./test.db" > .env
-          echo "SECRET_KEY=test-secret-key" >> .env
-
       - name: Run Tests
         env:
           PYTHONPATH: .

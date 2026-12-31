@@ -2,8 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from jose import JWTError, jwt
 
-# Change this before deploying!
-SECRET_KEY = "ERDS_SUPER_SECRET_KEY_CHANGE_ME"
+from app.core.config import SECRET_KEY
 
 ALGORITHM = "HS256"
 

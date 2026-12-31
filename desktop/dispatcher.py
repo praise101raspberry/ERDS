@@ -2,6 +2,7 @@ import sys
 
 from PyQt6.QtWidgets import (
     QApplication,
+    QDialog,
     QMainWindow,
     QWidget,
     QListWidget,
@@ -10,8 +11,10 @@ from PyQt6.QtWidgets import (
     QStatusBar,
     QStackedWidget,
 )
-from PyQt6.QtCore import Qt
-from pages.map import MapPage   
+
+from login import LoginDialog
+from pages.map import MapPage
+from services.api_client import APIClient
 
 from pages.dashboard import DashboardPage
 from pages.incidents import IncidentsPage
@@ -23,8 +26,11 @@ from pages.settings import SettingsPage
 
 
 class DispatcherWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, api, user):
         super().__init__()
+
+        self.api = api
+        self.api.on_session_expired = self.log_in_again
 
         self.setWindowTitle("ERDS Dispatcher Console")
         self.resize(1500, 900)
@@ -32,6 +38,7 @@ class DispatcherWindow(QMainWindow):
         self.create_menu()
         self.setup_ui()
         self.create_status_bar()
+        self.show_user(user)
 
     def create_menu(self):
         menu = self.menuBar()
@@ -69,9 +76,9 @@ class DispatcherWindow(QMainWindow):
         self.pages = QStackedWidget()
 
         dashboard = DashboardPage()
-        incidents = IncidentsPage()
+        incidents = IncidentsPage(self.api)
         dispatch = DispatchPage()
-        map_page = MapPage()
+        map_page = MapPage(self.api)
         responders = RespondersPage()
         vehicles = VehiclesPage()
         reports = ReportsPage()
@@ -109,17 +116,45 @@ class DispatcherWindow(QMainWindow):
     def create_status_bar(self):
         status = QStatusBar()
 
-        status.showMessage(
-            "🟢 Backend: Connected | 🟢 Database: Connected | 👤 User: Guest"
-        )
+        self.user_label = QLabel()
+        status.addPermanentWidget(self.user_label)
 
         self.setStatusBar(status)
 
+    def show_user(self, user):
+        self.user_label.setText(f"👤 {user['username']} ({user['role']})")
 
-if __name__ == "__main__":
+    def log_in_again(self):
+        """Ask for a new login when the current one has expired."""
+
+        dialog = LoginDialog(
+            self.api,
+            self,
+            "Your session has expired. Please log in again."
+        )
+
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return False
+
+        self.show_user(dialog.user)
+
+        return True
+
+
+def main():
     app = QApplication(sys.argv)
 
-    window = DispatcherWindow()
+    api = APIClient()
+    login = LoginDialog(api)
+
+    if login.exec() != QDialog.DialogCode.Accepted:
+        return 0
+
+    window = DispatcherWindow(api, login.user)
     window.show()
 
-    sys.exit(app.exec())
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

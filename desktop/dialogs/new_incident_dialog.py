@@ -11,15 +11,13 @@ from PyQt6.QtWidgets import (
     QMessageBox,
 )
 
-from services.api_client import APIClient
-
 
 class NewIncidentDialog(QDialog):
 
-    def __init__(self, parent=None):
+    def __init__(self, api, parent=None):
         super().__init__(parent)
 
-        self.api = APIClient()
+        self.api = api
 
         self.setWindowTitle("Create New Incident")
         self.setMinimumWidth(500)

@@ -1,14 +1,14 @@
 from app.auth.security import hash_password, verify_password
 
-password = "ERDS123"
 
-hashed = hash_password(password)
+def test_password_hashing():
+    hashed = hash_password("ERDS1234")
 
-print("Password:", password)
-print("Hash:", hashed)
+    assert hashed != "ERDS1234"
+    assert verify_password("ERDS1234", hashed)
+    assert not verify_password("WrongPassword", hashed)
 
-print("Correct Password:",
-      verify_password("ERDS123", hashed))
 
-print("Wrong Password:",
-      verify_password("WrongPassword", hashed))
+def test_value_that_is_not_a_hash_never_matches():
+    assert not verify_password("ERDS1234", "ERDS1234")
+    assert not verify_password("!", "!")

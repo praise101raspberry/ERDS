@@ -1,22 +1,13 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.database import SessionLocal
+from app.auth.dependencies import get_current_user
+from app.auth.jwt_handler import create_access_token
+from app.auth.security import verify_password
+from app.dependencies.database import get_db
 from app.models.user import User
 from app.schemas.auth import LoginRequest, TokenResponse
-from app.auth.security import verify_password
-from app.auth.jwt_handler import create_access_token
-
-from app.schemas.auth import (
-    LoginRequest,
-    RegisterRequest,
-    TokenResponse,
-)
-
-from app.auth.security import (
-    hash_password,
-    verify_password,
-)
+from app.schemas.user import UserResponse
 
 router = APIRouter(
     prefix="/auth",
@@ -25,9 +16,7 @@ router = APIRouter(
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(credentials: LoginRequest):
-
-    db: Session = SessionLocal()
+def login(credentials: LoginRequest, db: Session = Depends(get_db)):
 
     user = (
         db.query(User)
@@ -35,13 +24,7 @@ def login(credentials: LoginRequest):
         .first()
     )
 
-    if not user:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid username or password"
-        )
-
-    if not verify_password(
+    if not user or not verify_password(
         credentials.password,
         user.hashed_password
     ):
@@ -61,32 +44,7 @@ def login(credentials: LoginRequest):
         "token_type": "bearer"
     }
 
-@router.post("/register")
-def register(user: RegisterRequest):
 
-    db: Session = SessionLocal()
-
-    existing = (
-        db.query(User)
-        .filter(User.username == user.username)
-        .first()
-    )
-
-    if existing:
-        raise HTTPException(
-            status_code=400,
-            detail="Username already exists"
-        )
-
-    new_user = User(
-        username=user.username,
-        email=user.email,
-        hashed_password=hash_password(user.password)
-    )
-
-    db.add(new_user)
-    db.commit()
-
-    return {
-        "message": "User created successfully"
-    }
+@router.get("/me", response_model=UserResponse)
+def get_me(user: User = Depends(get_current_user)):
+    return user

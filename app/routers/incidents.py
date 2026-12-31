@@ -1,33 +1,28 @@
 from datetime import datetime
+from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.database import SessionLocal
+from app.auth.dependencies import require_dispatcher
+from app.dependencies.database import get_db
 from app.models.incident import Incident
 from app.schemas.incident import (
     IncidentCreate,
     IncidentResponse,
     IncidentUpdate,
+    Status,
 )
 
 router = APIRouter(
     prefix="/incidents",
     tags=["Incidents"],
+    dependencies=[Depends(require_dispatcher)],
 )
 
-@router.put("/{incident_id}")
-def update_incident(
-    incident_id: int,
-    updated: IncidentUpdate
-):
-    db = SessionLocal()
 
-    incident = (
-        db.query(Incident)
-        .filter(Incident.id == incident_id)
-        .first()
-    )
+def find_incident(incident_id: int, db: Session) -> Incident:
+    incident = db.get(Incident, incident_id)
 
     if incident is None:
         raise HTTPException(
@@ -35,12 +30,19 @@ def update_incident(
             detail="Incident not found"
         )
 
-    incident.priority = updated.priority
-    incident.status = updated.status
-    incident.caller_name = updated.caller_name
-    incident.caller_phone = updated.caller_phone
-    incident.address = updated.address
-    incident.description = updated.description
+    return incident
+
+
+@router.put("/{incident_id}", response_model=IncidentResponse)
+def update_incident(
+    incident_id: int,
+    updated: IncidentUpdate,
+    db: Session = Depends(get_db),
+):
+    incident = find_incident(incident_id, db)
+
+    for field, value in updated.model_dump(mode="json").items():
+        setattr(incident, field, value)
 
     db.commit()
     db.refresh(incident)
@@ -49,22 +51,23 @@ def update_incident(
 
 
 @router.post("/", response_model=IncidentResponse)
-def create_incident(data: IncidentCreate):
-
-    db: Session = SessionLocal()
+def create_incident(data: IncidentCreate, db: Session = Depends(get_db)):
 
     incident = Incident(
-        incident_number=f"INC-{datetime.now().strftime('%Y%m%d%H%M%S')}",
-        caller_name=data.caller_name,
-        caller_phone=data.caller_phone,
-        incident_type=data.incident_type,
-        priority=data.priority,
-        address=data.address,
-        description=data.description,
-        status="New",
+        **data.model_dump(mode="json"),
+        # Placeholder: the real number needs the id the database assigns
+        incident_number=uuid4().hex[:30],
+        status=Status.NEW.value,
     )
 
     db.add(incident)
+    db.flush()
+
+    # The id is unique, so the number is too, however many arrive at once
+    incident.incident_number = (
+        f"INC-{datetime.now().strftime('%Y%m%d')}-{incident.id:06d}"
+    )
+
     db.commit()
     db.refresh(incident)
 
@@ -72,28 +75,10 @@ def create_incident(data: IncidentCreate):
 
 
 @router.get("/", response_model=list[IncidentResponse])
-def get_incidents():
-
-    db: Session = SessionLocal()
-
-    return db.query(Incident).all()
+def get_incidents(db: Session = Depends(get_db)):
+    return db.query(Incident).order_by(Incident.id).all()
 
 
 @router.get("/{incident_id}", response_model=IncidentResponse)
-def get_incident(incident_id: int):
-
-    db: Session = SessionLocal()
-
-    incident = (
-        db.query(Incident)
-        .filter(Incident.id == incident_id)
-        .first()
-    )
-
-    if not incident:
-        raise HTTPException(
-            status_code=404,
-            detail="Incident not found",
-        )
-
-    return incident
+def get_incident(incident_id: int, db: Session = Depends(get_db)):
+    return find_incident(incident_id, db)

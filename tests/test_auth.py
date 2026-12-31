@@ -1,0 +1,112 @@
+import pytest
+
+from tests.conftest import PASSWORD
+
+INCIDENT = {
+    "caller_name": "Test Caller",
+    "caller_phone": "0000000000",
+    "incident_type": "Fire",
+    "priority": "High",
+    "address": "1 Test Street",
+    "description": "",
+}
+LOCATION = {"latitude": -25.7, "longitude": 28.2}
+NEW_USER = {"username": "new", "email": "new@example.com", "password": PASSWORD}
+
+STAFF = {"admin", "dispatcher"}
+EVERYONE = STAFF | {"responder"}
+
+ROUTES = [
+    ("GET", "/incidents/", None, STAFF),
+    ("POST", "/incidents/", INCIDENT, STAFF),
+    ("GET", "/incidents/1", None, STAFF),
+    ("PUT", "/incidents/1", {**INCIDENT, "status": "Closed"}, STAFF),
+    ("GET", "/map/incidents", None, STAFF),
+    ("GET", "/tracker/location", None, STAFF),
+    ("POST", "/tracker/location", LOCATION, EVERYONE),
+    ("GET", "/auth/me", None, EVERYONE),
+    ("GET", "/api/v1/users", None, {"admin"}),
+    ("POST", "/api/v1/users", NEW_USER, {"admin"}),
+    ("PUT", "/api/v1/users/99/password", {"password": PASSWORD}, {"admin"}),
+]
+
+
+@pytest.mark.parametrize("method, path, body, allowed", ROUTES)
+def test_route_permissions(client, login, method, path, body, allowed):
+    assert client.request(method, path, json=body).status_code == 401
+
+    for role in EVERYONE:
+        status = client.request(method, path, json=body, headers=login(role)).status_code
+        assert (status not in (401, 403)) == (role in allowed), (role, status)
+
+
+def test_every_route_is_covered(client):
+    """A new route must be added to ROUTES, or listed here as public."""
+
+    public = {("GET", "/"), ("GET", "/health"), ("POST", "/auth/login")}
+
+    found = {
+        (method.upper(), path)
+        for path, methods in client.get("/openapi.json").json()["paths"].items()
+        for method in methods
+    }
+    covered = {
+        (method, path.replace("/1", "/{incident_id}").replace("/99", "/{user_id}"))
+        for method, path, _, _ in ROUTES
+    }
+
+    assert found == covered | public
+
+
+def test_public_registration_is_closed(client):
+    assert client.post("/auth/register", json=NEW_USER).status_code == 404
+
+
+def test_login_rejects_bad_credentials(client, add_user):
+    add_user("someone", "dispatcher")
+    add_user("disabled", "responder", hashed_password="!")
+
+    for username, password in [
+        ("someone", "wrong"), ("nobody", PASSWORD), ("disabled", "!"),
+    ]:
+        response = client.post(
+            "/auth/login", json={"username": username, "password": password}
+        )
+        assert response.status_code == 401
+
+
+def test_admin_creates_user_who_can_log_in(client, login):
+    admin = login("admin")
+
+    created = client.post(
+        "/api/v1/users", json={**NEW_USER, "role": "dispatcher"}, headers=admin
+    )
+    assert created.status_code == 201
+    assert created.json()["role"] == "dispatcher"
+    assert "password" not in created.text
+
+    credentials = {"username": "new", "password": PASSWORD}
+    assert client.post("/auth/login", json=credentials).status_code == 200
+    assert client.post("/api/v1/users", json=NEW_USER, headers=admin).status_code == 409
+
+
+def test_admin_resets_password(client, login, add_user):
+    user_id = add_user("disabled", "responder", hashed_password="!")
+
+    response = client.put(
+        f"/api/v1/users/{user_id}/password",
+        json={"password": "brand-new-pass"},
+        headers=login("admin"),
+    )
+    assert response.status_code == 204
+
+    credentials = {"username": "disabled", "password": "brand-new-pass"}
+    assert client.post("/auth/login", json=credentials).status_code == 200
+
+
+@pytest.mark.parametrize("password", ["short", "x" * 73])
+def test_unsuitable_passwords_are_rejected(client, login, password):
+    response = client.post(
+        "/api/v1/users", json={**NEW_USER, "password": password}, headers=login("admin")
+    )
+    assert response.status_code == 422

@@ -1,15 +1,10 @@
 from fastapi import FastAPI
 
-from app.models.incident import Incident
-from app.database.database import Base, engine
-from app.models.user import User
 from app.api.v1.router import api_router
 from app.routers import auth
 from app.routers.incidents import router as incidents_router
 from app.routers import map
 from app.routers import tracker
-
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Emergency Response and Dispatch System",
