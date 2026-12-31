@@ -10,6 +10,28 @@ This project is being developed as both a portfolio project and a large-scale so
 
 ---
 
+## Screenshots
+
+All people, addresses and incidents shown are made up.
+
+**Dispatching:** the most urgent incidents come first, next to the units that are free.
+
+![Dispatch page with open incidents, available units and active units](docs/screenshots/dispatch.png)
+
+**Live map:** incidents are coloured by priority, and vehicles move as their crews share their location.
+
+![Map of Pretoria with incidents and vehicles](docs/screenshots/map.png)
+
+**Response time reports:** by priority, type and vehicle, with CSV export.
+
+![Reports page with average response times by priority](docs/screenshots/reports.png)
+
+**Responder app:** runs in the browser of the crew's phone.
+
+<img src="docs/screenshots/phone.png" alt="Phone app showing an assigned incident with status buttons" width="300">
+
+---
+
 ## Current Status
 
 🚧 In Development
