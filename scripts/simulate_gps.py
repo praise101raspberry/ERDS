@@ -56,4 +56,4 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nStopped.")
     except httpx.ConnectError:
-        sys.exit("Cannot reach the ERDS server.")
+        sys.exit("Cannot reach the server.")

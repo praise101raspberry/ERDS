@@ -4,16 +4,15 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QHBoxLayout,
     QLabel,
-    QTableWidget,
-    QTableWidgetItem,
-    QHeaderView,
     QLineEdit
 )
-from PyQt6.QtCore import Qt
+
+import theme
 from dialogs.incident_details_dialog import IncidentDetailsDialog
 
 from services.api_client import APIError
 from dialogs.new_incident_dialog import NewIncidentDialog
+from widgets.data_table import DataTable
 from widgets.stat_card import StatCard
 
 class IncidentsPage(QWidget):
@@ -22,22 +21,20 @@ class IncidentsPage(QWidget):
         super().__init__()
 
         self.api = api
-        self.incidents = []
 
         layout = QVBoxLayout()
+        layout.setSpacing(12)
 
         header = QHBoxLayout()
 
         title = QLabel("🚨 Incident Management")
-        title.setStyleSheet("""
-            font-size:22px;
-            font-weight:bold;
-        """)
+        title.setObjectName("title")
 
         self.search = QLineEdit()
         self.search.setPlaceholderText("🔍 Search incidents...")
 
-        new_btn = QPushButton("➕ New Incident")
+        new_btn = QPushButton("+ New Incident")
+        new_btn.setObjectName("primary")
         refresh_btn = QPushButton("🔄 Refresh")
 
         header.addWidget(title)
@@ -49,17 +46,17 @@ class IncidentsPage(QWidget):
         layout.addLayout(header)
 
         self.error_label = QLabel()
-        self.error_label.setStyleSheet("color:#C0392B; font-weight:bold;")
+        self.error_label.setObjectName("error")
         self.error_label.hide()
 
         layout.addWidget(self.error_label)
 
         stats_layout = QHBoxLayout()
 
-        self.active_card = StatCard("Active", 0, "#E74C3C")
-        self.critical_card = StatCard("Critical", 0, "#C0392B")
-        self.new_card = StatCard("New", 0, "#27AE60")
-        self.total_card = StatCard("Total", 0, "#2980B9")
+        self.active_card = StatCard("Active", 0, theme.BLUE)
+        self.critical_card = StatCard("Critical", 0, theme.RED)
+        self.new_card = StatCard("New", 0, theme.ORANGE)
+        self.total_card = StatCard("Total", 0, theme.GREY)
 
         stats_layout.addWidget(self.active_card)
         stats_layout.addWidget(self.critical_card)
@@ -68,38 +65,16 @@ class IncidentsPage(QWidget):
 
         layout.addLayout(stats_layout)
 
-        self.table = QTableWidget()
-
-        self.table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch
-        )
-
-        self.table.setColumnCount(6)
-
-        self.table.setHorizontalHeaderLabels([
-            "Incident No",
-            "Type",
-            "Priority",
-            "Status",
-            "Caller",
-            "Phone"
+        self.table = DataTable([
+            ("Incident No", lambda i: i["incident_number"]),
+            ("Type", lambda i: i["incident_type"]),
+            ("Priority", lambda i: i["priority"]),
+            ("Status", lambda i: i["status"] or ""),
+            ("Caller", lambda i: i["caller_name"]),
+            ("Phone", lambda i: i["caller_phone"] or ""),
         ])
 
-        self.table.setAlternatingRowColors(True)
-
-        self.table.setSelectionBehavior(
-            QTableWidget.SelectionBehavior.SelectRows
-        )
-
-        self.table.setSelectionMode(
-            QTableWidget.SelectionMode.SingleSelection
-        )
-
-        self.table.setEditTriggers(
-            QTableWidget.EditTrigger.NoEditTriggers
-        )
-
-        layout.addWidget(self.table)
+        layout.addWidget(self.table, 1)
 
         self.setLayout(layout)
 
@@ -112,7 +87,7 @@ class IncidentsPage(QWidget):
 
     def open_incident(self, row, column):
 
-        incident = self.incidents[row]
+        incident = self.table.record(row)
 
         dialog = IncidentDetailsDialog(self.api, incident, self)
 
@@ -139,68 +114,7 @@ class IncidentsPage(QWidget):
             return
 
         self.error_label.hide()
-        self.incidents = incidents
-
-        self.table.setRowCount(len(incidents))
-
-        for row, incident in enumerate(incidents):
-
-            self.table.setItem(
-                row, 0,
-                QTableWidgetItem(incident["incident_number"])
-            )
-
-            self.table.setItem(
-                row, 1,
-                QTableWidgetItem(incident["incident_type"])
-            )
-
-            priority_item = QTableWidgetItem(incident["priority"])
-
-            if incident["priority"] == "Critical":
-                priority_item.setBackground(Qt.GlobalColor.red)
-
-            elif incident["priority"] == "High":
-                priority_item.setBackground(Qt.GlobalColor.darkYellow)
-
-            elif incident["priority"] == "Medium":
-                priority_item.setBackground(Qt.GlobalColor.yellow)
-
-            elif incident["priority"] == "Low":
-                priority_item.setBackground(Qt.GlobalColor.green)
-
-            self.table.setItem(row, 2, priority_item)
-
-            status_item = QTableWidgetItem(incident["status"])
-
-            status = incident["status"]
-
-            if status == "New":
-                status_item.setBackground(Qt.GlobalColor.green)
-
-            elif status == "Assigned":
-                status_item.setBackground(Qt.GlobalColor.yellow)
-
-            elif status == "En Route":
-                status_item.setBackground(Qt.GlobalColor.cyan)
-
-            elif status == "On Scene":
-                status_item.setBackground(Qt.GlobalColor.blue)
-
-            elif status == "Closed":
-                status_item.setBackground(Qt.GlobalColor.lightGray)
-
-            self.table.setItem(row, 3, status_item)
-
-            self.table.setItem(
-                row, 4,
-                QTableWidgetItem(incident["caller_name"])
-            )
-
-            self.table.setItem(
-                row, 5,
-                QTableWidgetItem(incident["caller_phone"])
-            )
+        self.table.show_records(incidents)
 
         # Calculate statistics
         active = 0
@@ -222,6 +136,7 @@ class IncidentsPage(QWidget):
         # Update cards
         self.active_card.setValue(active)
         self.critical_card.setValue(critical)
+        self.critical_card.setAlert(critical > 0)
         self.new_card.setValue(new)
         self.total_card.setValue(len(incidents))
 

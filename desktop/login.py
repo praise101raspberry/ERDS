@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+import theme
 from services.api_client import APIError
 from services.preferences import save_server_address, server_address
 
@@ -21,13 +22,23 @@ class LoginDialog(QDialog):
         self.api = api
         self.user = None
 
-        self.setWindowTitle("ERDS Login")
+        self.setWindowTitle(f"{theme.NAME} Login")
         self.resize(450, 300)
 
         layout = QVBoxLayout()
+        layout.setContentsMargins(40, 32, 40, 32)
+        layout.setSpacing(12)
 
-        title = QLabel("Emergency Response Dispatch System")
+        logo = QLabel()
+        logo.setPixmap(theme.logo(96))
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        title = QLabel(theme.NAME)
+        title.setObjectName("title")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        subtitle = QLabel("Emergency Response and Dispatch")
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.username = QLineEdit()
         self.username.setPlaceholderText("Username")
@@ -39,19 +50,22 @@ class LoginDialog(QDialog):
         # Where the server is only matters, and can only change, at the first login
         self.server = QLineEdit(server_address())
         self.server.setPlaceholderText("Server address")
-        self.server.setToolTip("The address of the ERDS server")
+        self.server.setToolTip("The address of the server")
         self.server.setVisible(parent is None)
 
         self.message = QLabel(message)
         self.message.setWordWrap(True)
-        self.message.setStyleSheet("color:#C0392B;")
+        self.message.setObjectName("error")
 
         # The default button, so pressing Enter logs in
         login_button = QPushButton("Login")
+        login_button.setObjectName("primary")
         login_button.setDefault(True)
         login_button.clicked.connect(self.log_in)
 
+        layout.addWidget(logo)
         layout.addWidget(title)
+        layout.addWidget(subtitle)
         layout.addWidget(self.username)
         layout.addWidget(self.password)
         layout.addWidget(self.server)

@@ -5,6 +5,7 @@ import csv
 import pytest
 import requests
 
+from app.schemas.incident import Priority, Status
 from tests.conftest import PASSWORD
 from tests.test_auth import INCIDENT
 
@@ -20,6 +21,7 @@ from PyQt6.QtWidgets import QApplication, QLineEdit, QWidget
 from dialogs.account_dialogs import ChangePasswordDialog, NewAccountDialog, RoleDialog
 from dialogs.responder_dialog import ResponderDialog
 from dialogs.vehicle_dialog import VehicleDialog
+import theme
 from login import LoginDialog
 from pages.dashboard import DashboardPage
 from pages.dispatch import DispatchPage
@@ -121,8 +123,16 @@ def test_incidents_page_counts_only_open_critical_incidents(dispatcher):
     dashboard.refresh()
 
     assert page.critical_card.value.text() == "1"
+    assert page.critical_card.property("alert")
     assert dashboard.cards["critical_incidents"].value.text() == "1"
     assert page.total_card.value.text() == "2"
+
+    # The alert ends with the last critical incident
+    dispatcher.update_incident(page.table.record(0)["id"], {**critical, "status": "Closed"})
+    page.refresh()
+    dashboard.refresh()
+    assert not page.critical_card.property("alert")
+    assert not dashboard.cards["critical_incidents"].property("alert")
 
 
 def test_expired_session_asks_for_login_and_retries(api, add_user):
@@ -370,6 +380,33 @@ def test_reports_page_and_export(dispatcher, tmp_path):
     page.end.setDate(page.start.date().addDays(-5))
     page.refresh()
     assert "start date must be before" in page.error_label.text()
+
+
+def test_every_priority_and_status_has_a_colour():
+    assert set(theme.PRIORITIES) == {priority.value for priority in Priority}
+
+    vehicle_only = {"Available", "Out of Service"}
+    duty = {"On duty", "Off duty"}
+    assert set(theme.STATUSES) == {s.value for s in Status} | vehicle_only | duty
+
+
+def test_logo_can_be_drawn(qt):
+    assert theme.logo(96).toImage().pixelColor(48, 48).alpha() > 0
+
+
+def test_themed_pages_can_be_drawn(qt, dispatcher):
+    dispatcher.create_incident({**INCIDENT, "priority": "Critical"})
+    dispatcher.create_vehicle({"call_sign": "A", "service": "EMS"})
+
+    try:
+        theme.apply(qt)
+
+        for page in (IncidentsPage(dispatcher), VehiclesPage(dispatcher)):
+            page.resize(1000, 600)
+            page.refresh()
+            assert not page.grab().isNull()
+    finally:
+        qt.setStyleSheet("")
 
 
 def test_durations():

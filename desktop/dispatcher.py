@@ -4,15 +4,18 @@ import sys
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
+    QFrame,
     QMainWindow,
     QWidget,
     QListWidget,
     QLabel,
     QHBoxLayout,
+    QVBoxLayout,
     QStatusBar,
     QStackedWidget,
 )
 
+import theme
 from login import LoginDialog
 from pages.map import MapPage
 from services.api_client import APIClient
@@ -36,7 +39,7 @@ class DispatcherWindow(QMainWindow):
         self.logged_out = False
         self.api.on_session_expired = self.log_in_again
 
-        self.setWindowTitle("ERDS Dispatcher Console")
+        self.setWindowTitle(f"{theme.NAME} Dispatcher Console")
         self.resize(1500, 900)
 
         self.create_menu()
@@ -72,10 +75,39 @@ class DispatcherWindow(QMainWindow):
         self.setCentralWidget(central_widget)
 
         layout = QHBoxLayout()
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
 
         # Navigation
+        logo = QLabel()
+        logo.setPixmap(theme.logo(44))
+        brand = QLabel(theme.NAME)
+        brand.setObjectName("brand")
+        tagline = QLabel("Dispatcher Console")
+        tagline.setObjectName("tagline")
+
+        names = QVBoxLayout()
+        names.setSpacing(0)
+        names.addWidget(brand)
+        names.addWidget(tagline)
+
+        branding = QHBoxLayout()
+        branding.setContentsMargins(16, 18, 16, 18)
+        branding.setSpacing(10)
+        branding.addWidget(logo)
+        branding.addLayout(names, 1)
+
         self.navigation = QListWidget()
-        self.navigation.setFixedWidth(220)
+        self.navigation.setObjectName("navigation")
+
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(220)
+        sidebar_layout = QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(0, 0, 0, 0)
+        sidebar_layout.setSpacing(0)
+        sidebar_layout.addLayout(branding)
+        sidebar_layout.addWidget(self.navigation)
 
         self.navigation.addItems([
             "Dashboard",
@@ -94,6 +126,7 @@ class DispatcherWindow(QMainWindow):
 
         # Stacked Pages
         self.pages = QStackedWidget()
+        self.pages.setContentsMargins(16, 12, 16, 12)
 
         dashboard = DashboardPage(self.api)
         incidents = IncidentsPage(self.api)
@@ -113,8 +146,8 @@ class DispatcherWindow(QMainWindow):
         self.pages.addWidget(reports)
         self.pages.addWidget(self.settings_page)
 
-        layout.addWidget(self.navigation, 1)
-        layout.addWidget(self.pages, 5)
+        layout.addWidget(sidebar)
+        layout.addWidget(self.pages, 1)
 
         central_widget.setLayout(layout)
 
@@ -197,6 +230,7 @@ class DispatcherWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
+    theme.apply(app)
 
     api = APIClient()
     login = LoginDialog(api)

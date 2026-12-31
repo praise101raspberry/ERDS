@@ -2,9 +2,11 @@ import json
 from pathlib import Path
 
 from PyQt6.QtCore import QUrl, pyqtSignal
+from PyQt6.QtGui import QColor
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
+import theme
 from pages.web_page import WebPage
 
 MAPS = Path(__file__).resolve().parents[1] / "maps"
@@ -21,6 +23,8 @@ class MapView(QWebEngineView):
         self.is_ready = False
 
         self.setPage(WebPage(self))
+        # Instead of a white flash while the map loads
+        self.page().setBackgroundColor(QColor(theme.BACKGROUND))
 
         # Without this, Qt stops our local page from loading the map images
         self.settings().setAttribute(

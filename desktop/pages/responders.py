@@ -11,7 +11,8 @@ class RespondersPage(Page):
         self.vehicles = []
         self.logins = []
 
-        self.add_button(self.header, "➕ New Responder", self.new_responder)
+        button = self.add_button(self.header, "+ New Responder", self.new_responder)
+        button.setObjectName("primary")
 
         self.table = DataTable([
             ("Name", lambda r: r["full_name"]),

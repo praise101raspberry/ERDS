@@ -1,8 +1,12 @@
-# ERDS – Emergency Response and Dispatch System
+<img src="desktop/images/logo.svg" alt="" width="96">
+
+# Siyeza – Emergency Response and Dispatch System
+
+*Siyeza* means "we are coming" in isiZulu. The code still uses the project's first name, ERDS, in places.
 
 ## Overview
 
-ERDS is a Computer-Aided Dispatch (CAD) system designed to support emergency response services such as Police, Emergency Medical Services (EMS), and Fire Departments.
+Siyeza is a Computer-Aided Dispatch (CAD) system designed to support emergency response services such as Police, Emergency Medical Services (EMS), and Fire Departments.
 
 The system enables emergency call handling, incident management, vehicle dispatch, responder tracking, and real-time monitoring.
 

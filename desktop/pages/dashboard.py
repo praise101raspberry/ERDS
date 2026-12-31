@@ -1,15 +1,16 @@
 from PyQt6.QtWidgets import QGridLayout
 
+import theme
 from widgets.page import Page
 from widgets.stat_card import StatCard
 
 CARDS = [
-    ("open_incidents", "🚨 Open Incidents", "#2980B9"),
-    ("critical_incidents", "🔥 Critical Incidents", "#C0392B"),
-    ("awaiting_dispatch", "⏳ Waiting for a Unit", "#E67E22"),
-    ("active_units", "🚓 Units Dispatched", "#2980B9"),
-    ("available_vehicles", "🚑 Available Vehicles", "#27AE60"),
-    ("responders_on_duty", "👮 Responders on Duty", "#27AE60"),
+    ("open_incidents", "🚨 Open Incidents", theme.BLUE),
+    ("critical_incidents", "🔥 Critical Incidents", theme.RED),
+    ("awaiting_dispatch", "⏳ Waiting for a Unit", theme.ORANGE),
+    ("active_units", "🚓 Units Dispatched", theme.BLUE),
+    ("available_vehicles", "🚑 Available Vehicles", theme.GREEN),
+    ("responders_on_duty", "👮 Responders on Duty", theme.GREEN),
 ]
 
 
@@ -35,3 +36,5 @@ class DashboardPage(Page):
 
         for key, card in self.cards.items():
             card.setValue(numbers[key])
+
+        self.cards["critical_incidents"].setAlert(numbers["critical_incidents"] > 0)

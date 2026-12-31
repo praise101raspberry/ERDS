@@ -50,7 +50,10 @@ class DispatchPage(Page):
         top.addLayout(self.section("2. Choose available units", self.vehicles), 2)
         self.content.addLayout(top, 3)
 
-        self.add_button(self.content, "🚨 Dispatch selected units", self.dispatch)
+        button = self.add_button(
+            self.content, "🚨 Dispatch selected units", self.dispatch
+        )
+        button.setObjectName("alarm")
 
         self.content.addLayout(self.section("Active units", self.units), 2)
 

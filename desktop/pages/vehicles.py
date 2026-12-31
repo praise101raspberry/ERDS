@@ -8,7 +8,8 @@ class VehiclesPage(Page):
     def __init__(self, api):
         super().__init__(api, "🚒 Vehicles")
 
-        self.add_button(self.header, "➕ New Vehicle", self.new_vehicle)
+        button = self.add_button(self.header, "+ New Vehicle", self.new_vehicle)
+        button.setObjectName("primary")
 
         self.table = DataTable([
             ("Call Sign", lambda v: v["call_sign"]),

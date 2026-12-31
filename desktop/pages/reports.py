@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
     QTabWidget,
 )
 
+import theme
 from services.formatting import duration, local_date_time
 from widgets.data_table import DataTable
 from widgets.page import Page
@@ -71,10 +72,10 @@ class ReportsPage(Page):
         self.export_button = self.add_button(period, "💾 Export CSV", self.export)
         self.export_button.setEnabled(False)
 
-        self.incidents_card = StatCard("Incidents", "–", "#2980B9")
-        self.dispatch_card = StatCard("Average Time to Dispatch", "–", "#E67E22")
-        self.response_card = StatCard("Average Response Time", "–", "#27AE60")
-        self.percent_card = StatCard("90% Reached Within", "–", "#27AE60")
+        self.incidents_card = StatCard("Incidents", "–", theme.BLUE)
+        self.dispatch_card = StatCard("Average Time to Dispatch", "–", theme.ORANGE)
+        self.response_card = StatCard("Average Response Time", "–", theme.GREEN)
+        self.percent_card = StatCard("90% Reached Within", "–", theme.GREEN)
 
         cards = QHBoxLayout()
 

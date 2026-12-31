@@ -1,11 +1,11 @@
 {
-    "name": "ERDS Responder",
-    "short_name": "ERDS",
+    "name": "Siyeza Responder",
+    "short_name": "Siyeza",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
-    "background_color": "#1B2A38",
-    "theme_color": "#1B2A38",
+    "background_color": "#121215",
+    "theme_color": "#121215",
     "icons": [
         { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
         { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

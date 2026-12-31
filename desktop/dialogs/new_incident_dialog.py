@@ -60,6 +60,7 @@ class NewIncidentDialog(QDialog):
         form.addRow("Description:", self.description)
 
         save_btn = QPushButton("Save")
+        save_btn.setObjectName("primary")
         cancel_btn = QPushButton("Cancel")
 
         save_btn.clicked.connect(self.save_incident)

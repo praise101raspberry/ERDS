@@ -1,6 +1,15 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHeaderView, QTableWidget, QTableWidgetItem
 
+from widgets import badge
+
+# Columns whose text has a known length. The others share the remaining space
+WIDTHS = {
+    "Incident": 175,
+    "Incident No": 175,
+    **dict.fromkeys(badge.HEADINGS, 125),
+}
+
 
 class DataTable(QTableWidget):
     """A read-only table that shows one record (a dict) per row."""
@@ -14,7 +23,25 @@ class DataTable(QTableWidget):
 
         self.setHorizontalHeaderLabels([heading for heading, _ in columns])
         self.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.horizontalHeader().setDefaultAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
+        self.horizontalHeader().setHighlightSections(False)
+        self.verticalHeader().hide()
+        self.verticalHeader().setDefaultSectionSize(40)
+        self.setShowGrid(False)
         self.setAlternatingRowColors(True)
+
+        for column, (heading, _) in enumerate(columns):
+            if heading in badge.HEADINGS:
+                self.setItemDelegateForColumn(column, badge.BadgeDelegate(self))
+
+            if heading in WIDTHS:
+                self.horizontalHeader().setSectionResizeMode(
+                    column, QHeaderView.ResizeMode.Fixed
+                )
+                self.setColumnWidth(column, WIDTHS[heading])
+
         self.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.setSelectionMode(
             QTableWidget.SelectionMode.MultiSelection

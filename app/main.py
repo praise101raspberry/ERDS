@@ -18,7 +18,7 @@ from app.routers import (
 )
 
 app = FastAPI(
-    title="Emergency Response and Dispatch System",
+    title="Siyeza – Emergency Response and Dispatch",
     version="0.1.0"
 )
 
@@ -41,7 +41,7 @@ app.mount("/app", StaticFiles(directory=BASE_DIR / "mobile", html=True))
 @app.get("/")
 def root():
     return {
-        "message": "Welcome to ERDS API"
+        "message": "Welcome to the Siyeza API"
     }
 
 @app.get("/health")

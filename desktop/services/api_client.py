@@ -55,7 +55,7 @@ class APIClient:
                 timeout=TIMEOUT_SECONDS,
             )
         except requests.RequestException as error:
-            raise APIError("Cannot reach the ERDS server.") from error
+            raise APIError("Cannot reach the server.") from error
 
     def _request(self, method, path, data=None):
         response = self._send(method, path, data)

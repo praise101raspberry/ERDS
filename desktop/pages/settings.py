@@ -40,7 +40,7 @@ class SettingsPage(Page):
         ])
 
         buttons = QHBoxLayout()
-        self.add_button(buttons, "➕ New account", self.new_account)
+        self.add_button(buttons, "+ New account", self.new_account)
         self.add_button(buttons, "Change role", self.change_role)
         self.add_button(buttons, "Reset password", self.reset_password)
         buttons.addStretch()

@@ -76,6 +76,7 @@ def test_app_files_are_served(client):
         "/app/sw.js": "javascript",
         "/app/manifest.webmanifest": "manifest+json",
         "/app/icons/icon-192.png": "image/png",
+        "/app/icons/logo.svg": "image/svg+xml",
     }.items():
         response = client.get(path)
         assert response.status_code == 200

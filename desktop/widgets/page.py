@@ -17,10 +17,11 @@ class Page(QWidget):
         self.api = api
 
         self.content = QVBoxLayout(self)
+        self.content.setSpacing(12)
         self.header = QHBoxLayout()
 
         label = QLabel(title)
-        label.setStyleSheet("font-size:22px; font-weight:bold;")
+        label.setObjectName("title")
 
         self.header.addWidget(label)
         self.header.addStretch()
@@ -28,7 +29,7 @@ class Page(QWidget):
 
         self.error_label = QLabel()
         self.error_label.setWordWrap(True)
-        self.error_label.setStyleSheet("color:#C0392B; font-weight:bold;")
+        self.error_label.setObjectName("error")
         self.error_label.hide()
 
         self.content.addLayout(self.header)

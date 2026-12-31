@@ -4,7 +4,7 @@
 const CACHE = "erds-responder";
 const FILES = [
     "./", "app.js", "style.css", "manifest.webmanifest",
-    "icons/icon-192.png", "icons/icon-512.png"
+    "icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png"
 ];
 
 self.addEventListener("install", event => {
