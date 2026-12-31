@@ -116,6 +116,10 @@ Admins manage the other accounts on the Settings page of the dispatcher console.
 
 Run the tests with `python -m pytest`. They use a temporary database, never the one in `.env`.
 
+### Demo
+
+`python -m scripts.demo` opens the console with a made-up security company: a month of history, vehicles that move, and new callouts to dispatch. It uses its own temporary database, which is deleted when you close the window, and never the one in `.env`.
+
 ### Roles
 
 | Role | Access |

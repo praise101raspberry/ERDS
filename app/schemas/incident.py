@@ -11,6 +11,9 @@ class IncidentType(str, Enum):
     MOTOR_VEHICLE_ACCIDENT = "Motor Vehicle Accident"
     CRIME = "Crime"
     RESCUE = "Rescue"
+    ALARM = "Alarm Activation"
+    PANIC = "Panic Button"
+    SUSPICIOUS = "Suspicious Activity"
     OTHER = "Other"
 
 

@@ -20,6 +20,7 @@ class Service(str, Enum):
     POLICE = "Police"
     EMS = "EMS"
     FIRE = "Fire"
+    SECURITY = "Armed Response"
 
 
 class AssignmentStatus(str, Enum):

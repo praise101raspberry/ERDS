@@ -36,6 +36,9 @@ class NewIncidentDialog(QDialog):
             "Motor Vehicle Accident",
             "Crime",
             "Rescue",
+            "Alarm Activation",
+            "Panic Button",
+            "Suspicious Activity",
             "Other"
         ])
 

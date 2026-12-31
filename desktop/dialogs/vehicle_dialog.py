@@ -2,7 +2,7 @@ from PyQt6.QtWidgets import QCheckBox, QComboBox, QLineEdit
 
 from dialogs.form_dialog import FormDialog
 
-SERVICES = ["Police", "EMS", "Fire"]
+SERVICES = ["Police", "EMS", "Fire", "Armed Response"]
 
 
 class VehicleDialog(FormDialog):

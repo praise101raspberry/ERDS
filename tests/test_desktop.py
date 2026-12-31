@@ -6,7 +6,8 @@ import re
 import pytest
 import requests
 
-from app.schemas.incident import Priority, Status
+from app.models.fleet import Service
+from app.schemas.incident import IncidentType, Priority, Status
 from tests.conftest import PASSWORD
 from tests.test_auth import INCIDENT
 
@@ -21,7 +22,8 @@ from PyQt6.QtWidgets import QApplication, QLineEdit, QWidget
 
 from dialogs.account_dialogs import ChangePasswordDialog, NewAccountDialog, RoleDialog
 from dialogs.responder_dialog import ResponderDialog
-from dialogs.vehicle_dialog import VehicleDialog
+from dialogs.new_incident_dialog import NewIncidentDialog
+from dialogs.vehicle_dialog import SERVICES, VehicleDialog
 import dispatcher as console
 import theme
 from login import LoginDialog
@@ -446,10 +448,19 @@ def test_every_icon_can_be_drawn(qt):
         ), file.name
 
 
+def test_forms_offer_every_service_and_incident_type(api):
+    dialog = NewIncidentDialog(api)
+    form = dialog.incident_type
+    assert [form.itemText(i) for i in range(form.count() - 1)] == [
+        kind.value for kind in IncidentType if kind != IncidentType.OTHER
+    ]
+    assert SERVICES == [service.value for service in Service]
+
+
 def test_map_markers_have_icons():
     page = (theme.LOGO.parents[1] / "maps" / "index.html").read_text()
     names = re.findall(r'": "([a-z-]+)"|\|\| "([a-z-]+)"', page)
-    assert len(names) == 10
+    assert len(names) == 14
     for pair in names:
         assert (theme.LOGO.parent / "icons" / f"{''.join(pair)}.svg").exists(), pair
 
