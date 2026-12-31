@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import require_dispatcher
 from app.dependencies.database import get_db
 from app.models.incident import Incident
+from app.schemas.incident import Status
+from app.schemas.map import MapIncident
 
 router = APIRouter(
     prefix="/map",
@@ -12,27 +14,16 @@ router = APIRouter(
 )
 
 
-@router.get("/incidents")
+@router.get("/incidents", response_model=list[MapIncident])
 def get_map_incidents(db: Session = Depends(get_db)):
+    """Open incidents that have a position."""
 
-    incidents = db.query(Incident).all()
-
-    result = []
-
-    for incident in incidents:
-
-        result.append({
-
-            "id": incident.id,
-            "incident_number": incident.incident_number,
-            "title": incident.incident_type,
-            "priority": incident.priority,
-            "status": incident.status,
-
-            # Temporary coordinates
-            "lat": -25.7479 + (incident.id * 0.004),
-            "lng": 28.2293 + (incident.id * 0.004),
-
-        })
-
-    return result
+    return (
+        db.query(Incident)
+        .filter(
+            Incident.status != Status.CLOSED.value,
+            Incident.latitude.is_not(None),
+        )
+        .order_by(Incident.id)
+        .all()
+    )

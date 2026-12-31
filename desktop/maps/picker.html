@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Choose a location</title>
+    <link rel="stylesheet" href="leaflet/leaflet.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="leaflet/leaflet.js"></script>
+    <script src="common.js"></script>
+</head>
+<body>
+<div id="map"></div>
+<script>
+
+const map = createMap();
+let marker = null;
+
+function setLocation(latitude, longitude, center) {
+    if (marker) {
+        marker.setLatLng([latitude, longitude]);
+    } else {
+        marker = L.marker([latitude, longitude], { draggable: true }).addTo(map);
+    }
+
+    if (center) {
+        map.setView([latitude, longitude], 17);
+    }
+}
+
+function getLocation() {
+    if (!marker) {
+        return null;
+    }
+
+    const position = marker.getLatLng().wrap();
+
+    return [position.lat, position.lng];
+}
+
+map.on("click", event => setLocation(event.latlng.lat, event.latlng.lng, false));
+
+</script>
+</body>
+</html>

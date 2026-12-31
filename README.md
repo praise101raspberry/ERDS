@@ -24,16 +24,16 @@ This project is being developed as both a portfolio project and a large-scale so
 - Incident Management
 - Vehicles and Responders
 - Dispatch Engine
+- OpenStreetMap Integration
+- Vehicle Tracking with Live Updates (WebSockets)
 - Database Migrations (Alembic)
 - REST API Foundation
+- PyQt6 Dispatcher Console
 - Swagger Documentation
 - Git & GitHub Integration
 
 ### Planned Features
 
-- OpenStreetMap Integration
-- Vehicle Tracking
-- PyQt6 Dispatcher Console
 - Mobile Responder Application
 - Reporting & Analytics
 
@@ -47,6 +47,11 @@ Backend
 - SQLAlchemy
 - PostgreSQL
 - Pydantic
+- WebSockets
+
+Desktop
+- PyQt6
+- Leaflet and OpenStreetMap
 
 Development
 - Git
@@ -55,9 +60,6 @@ Development
 - VS Code
 
 Future
-- PyQt6
-- OpenStreetMap
-- WebSockets
 - Docker
 
 ---
@@ -91,7 +93,7 @@ Run the tests with `python -m pytest`. They use a temporary database, never the 
 |---|---|
 | admin | Everything, including managing accounts |
 | dispatcher | Dispatcher console, incidents, vehicles, responders, dispatching, map and tracker |
-| responder | Can log in and send their location |
+| responder | Can log in and send the location of their vehicle |
 
 ### How dispatching works
 
@@ -100,6 +102,15 @@ Run the tests with `python -m pytest`. They use a temporary database, never the 
 - While units are active, the incident takes the status of the most advanced one.
 - If every unit is called off before arriving, the incident goes back to New.
 - After the last unit leaves the scene, a dispatcher closes the incident. Closing it clears any remaining units.
+
+### Map and live tracking
+
+- Dispatchers set an incident's location by clicking the map, or with "Find address".
+- "Find address" sends the address, and nothing else, to OpenStreetMap's public lookup service. Set `GEOCODER_URL` in `.env` to use your own Nominatim server, or set it to nothing to switch the lookup off. `GEOCODER_COUNTRY` limits results to a country (default `za`).
+- The map only shows open incidents that have a location.
+- A vehicle's position comes from a responder who is on duty in it. Enter their username under "Login account" on the Responders page, and have their phone post to `/tracker/location`.
+- To try tracking without a phone, run `python -m scripts.simulate_gps <responder username>`.
+- Changes reach every open console through a WebSocket. Run the server with a single worker, as connections are kept in memory.
 
 ---
 

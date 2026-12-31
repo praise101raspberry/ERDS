@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy import Column, DateTime, Float, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -15,6 +15,8 @@ class Incident(Base):
     incident_type = Column(String(100), nullable=False)
     priority = Column(String(20), nullable=False)
     address = Column(String(255), nullable=False)
+    latitude = Column(Float)
+    longitude = Column(Float)
     description = Column(String(500))
     status = Column(String(30), default="New")
 

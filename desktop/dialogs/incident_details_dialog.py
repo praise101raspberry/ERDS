@@ -13,6 +13,8 @@ from PyQt6.QtWidgets import (
 
 from PyQt6.QtCore import Qt
 
+from widgets.location_field import LocationField
+
 class IncidentDetailsDialog(QDialog):
 
     def __init__(self, api, incident, parent=None):
@@ -109,6 +111,13 @@ class IncidentDetailsDialog(QDialog):
             self.address
         )
 
+        self.location = LocationField(api, self.address, incident)
+
+        form.addRow(
+            "Location:",
+            self.location
+        )
+
         self.description = QTextEdit()
 
         self.description.setPlainText(
@@ -157,7 +166,8 @@ class IncidentDetailsDialog(QDialog):
             "priority": self.priority.currentText(),
             "status": self.status.currentText(),
             "address": self.address.text(),
-            "description": self.description.toPlainText()
+            "description": self.description.toPlainText(),
+            **self.location.data()
         }
 
         try:

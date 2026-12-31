@@ -1,185 +1,134 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
     <title>ERDS Live Map</title>
-
     <link rel="stylesheet" href="leaflet/leaflet.css">
+    <link rel="stylesheet" href="style.css">
     <script src="leaflet/leaflet.js"></script>
-
-    <style>
-
-        html,
-        body {
-
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            font-family: Arial, Helvetica, sans-serif;
-
-        }
-
-        #map {
-
-            width: 100%;
-            height: 100%;
-
-        }
-
-        .leaflet-popup-content {
-
-            font-size: 14px;
-
-        }
-
-    </style>
-
+    <script src="common.js"></script>
 </head>
-
 <body>
-
 <div id="map"></div>
-
 <script>
 
-console.log("ERDS Map JavaScript Loaded");
+const OLD_AFTER_MINUTES = 5;
 
-//////////////////////////////////////////////////////////
-// Create Map
-//////////////////////////////////////////////////////////
+const INCIDENT_ICONS = {
+    "Medical": "🚑",
+    "Fire": "🔥",
+    "Motor Vehicle Accident": "💥",
+    "Crime": "🚨",
+    "Rescue": "🛟"
+};
 
-const map = L.map("map").setView(
-    [-25.7479, 28.2293],
-    13
-);
+const VEHICLE_ICONS = { "Police": "🚓", "EMS": "🚑", "Fire": "🚒" };
 
-//////////////////////////////////////////////////////////
-// OpenStreetMap Tiles
-//////////////////////////////////////////////////////////
+const map = createMap();
 
-L.tileLayer(
+// Markers by record id, so updates move them and keep open popups open
+const incidentMarkers = new Map();
+const vehicleMarkers = new Map();
 
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-
-    {
-
-        maxZoom: 19,
-
-        attribution:
-            "&copy; OpenStreetMap Contributors"
-
-    }
-
-).addTo(map);
-
-//////////////////////////////////////////////////////////
-// Scale
-//////////////////////////////////////////////////////////
-
-L.control.scale().addTo(map);
-
-//////////////////////////////////////////////////////////
-// Headquarters
-//////////////////////////////////////////////////////////
-
-L.marker([-25.7479, 28.2293])
-
-.addTo(map)
-
-.bindPopup(
-
-    "<b>🏢 ERDS Headquarters</b><br>Pretoria"
-
-);
-
-//////////////////////////////////////////////////////////
-// Layer containing all incidents
-//////////////////////////////////////////////////////////
-
-const incidentLayer = L.layerGroup();
-
-incidentLayer.addTo(map);
-
-//////////////////////////////////////////////////////////
-// Called from Python
-//////////////////////////////////////////////////////////
-
-function updateIncidents(incidents) {
-
-    console.log("Updating map");
-
-    console.log("Incident count:", incidents.length);
-
-    incidentLayer.clearLayers();
-
-    incidents.forEach((incident, index) => {
-
-        console.log("Drawing", incident);
-
-        //////////////////////////////////////////////////////
-        // Temporary offset
-        //////////////////////////////////////////////////////
-
-        const lat =
-            incident.lat + (index * 0.003);
-
-        const lng =
-            incident.lng + (index * 0.003);
-
-        //////////////////////////////////////////////////////
-        // Marker
-        //////////////////////////////////////////////////////
-
-        const marker = L.marker([lat, lng]);
-
-        //////////////////////////////////////////////////////
-        // Popup
-        //////////////////////////////////////////////////////
-
-        marker.bindPopup(
-
-            `
-            <b>${incident.title}</b>
-
-            <hr>
-
-            <b>Incident</b><br>
-
-            ${incident.incident_number}
-
-            <br><br>
-
-            <b>Priority</b><br>
-
-            ${incident.priority}
-
-            <br><br>
-
-            <b>Status</b><br>
-
-            ${incident.status}
-            `
-
-        );
-
-        //////////////////////////////////////////////////////
-        // Add to layer
-        //////////////////////////////////////////////////////
-
-        incidentLayer.addLayer(marker);
-
+function pin(icon, className) {
+    return L.divIcon({
+        html: icon,
+        className: "pin " + className,
+        iconSize: [34, 34]
     });
-
 }
 
-console.log("updateIncidents Ready");
+// Built from text nodes, so typed-in values can never run as HTML
+function popup(title, lines) {
+    const box = document.createElement("div");
+    const heading = document.createElement("b");
+
+    heading.textContent = title;
+    box.append(heading);
+
+    for (const line of lines.filter(Boolean)) {
+        box.append(document.createElement("br"), line);
+    }
+
+    return box;
+}
+
+function place(markers, record, icon, content) {
+    const position = [record.latitude, record.longitude];
+    let marker = markers.get(record.id);
+
+    if (marker) {
+        marker.setLatLng(position);
+        marker.setIcon(icon);
+        marker.setPopupContent(content);
+    } else {
+        marker = L.marker(position, { icon }).bindPopup(content).addTo(map);
+        markers.set(record.id, marker);
+    }
+
+    return marker;
+}
+
+function removeMissing(markers, records) {
+    const ids = new Set(records.map(record => record.id));
+
+    for (const [id, marker] of markers) {
+        if (!ids.has(id)) {
+            marker.remove();
+            markers.delete(id);
+        }
+    }
+}
+
+function isOld(vehicle) {
+    return Date.now() - new Date(vehicle.located_at) > OLD_AFTER_MINUTES * 60000;
+}
+
+function updateVehicle(vehicle) {
+    const icon = pin(
+        VEHICLE_ICONS[vehicle.service] || "🚙",
+        isOld(vehicle) ? "vehicle old" : "vehicle"
+    );
+
+    const marker = place(vehicleMarkers, vehicle, icon, popup(vehicle.call_sign, [
+        vehicle.status,
+        vehicle.incident_number,
+        vehicle.crew.join(", "),
+        "Last seen " + new Date(vehicle.located_at).toLocaleString()
+    ]));
+
+    marker.vehicle = vehicle;
+    marker.setZIndexOffset(1000);
+}
+
+function updateMap(incidents, vehicles) {
+    removeMissing(incidentMarkers, incidents);
+    removeMissing(vehicleMarkers, vehicles);
+
+    for (const incident of incidents) {
+        place(
+            incidentMarkers,
+            incident,
+            pin(INCIDENT_ICONS[incident.incident_type] || "❗", incident.priority),
+            popup(incident.incident_number, [
+                incident.incident_type,
+                "Priority: " + incident.priority,
+                "Status: " + incident.status,
+                incident.address
+            ])
+        );
+    }
+
+    vehicles.forEach(updateVehicle);
+}
+
+// Fade vehicles that stop reporting, even when nothing else changes
+setInterval(() => {
+    for (const marker of vehicleMarkers.values()) {
+        updateVehicle(marker.vehicle);
+    }
+}, 30000);
 
 </script>
-
 </body>
-
 </html>

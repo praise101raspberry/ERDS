@@ -58,14 +58,3 @@ def test_older_rows_with_unlisted_types_can_still_be_read(client, login, db_fact
 
     response = client.get("/incidents/", headers=login("dispatcher"))
     assert response.json()[0]["incident_type"] == "Medical Emergency"
-
-
-def test_tracker_validates_and_stores_location(client, login):
-    headers = login("dispatcher")
-
-    for bad in ({"foo": 1}, {"latitude": 91, "longitude": 0}):
-        assert client.post("/tracker/location", json=bad, headers=headers).status_code == 422
-
-    location = {"latitude": -26.2, "longitude": 28.0}
-    client.post("/tracker/location", json=location, headers=headers)
-    assert client.get("/tracker/location", headers=headers).json() == location

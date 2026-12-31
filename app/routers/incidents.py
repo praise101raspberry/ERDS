@@ -14,11 +14,12 @@ from app.schemas.incident import (
     Status,
 )
 from app.services.dispatch import change_incident_status, lock_incident
+from app.services.live import announce_changes
 
 router = APIRouter(
     prefix="/incidents",
     tags=["Incidents"],
-    dependencies=[Depends(require_dispatcher)],
+    dependencies=[Depends(require_dispatcher), Depends(announce_changes)],
 )
 
 
@@ -44,7 +45,10 @@ def update_incident(
 
     change_incident_status(incident, updated.status.value)
 
-    for field, value in updated.model_dump(mode="json", exclude={"status"}).items():
+    # Leaves out fields that were not sent, so a position is never lost by accident
+    changes = updated.model_dump(mode="json", exclude={"status"}, exclude_unset=True)
+
+    for field, value in changes.items():
         setattr(incident, field, value)
 
     db.commit()

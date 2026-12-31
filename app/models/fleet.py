@@ -4,6 +4,7 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -35,6 +36,11 @@ class Vehicle(Base):
     call_sign = Column(String(20), unique=True, nullable=False)
     service = Column(String(20), nullable=False)
     in_service = Column(Boolean, nullable=False, default=True, server_default=true())
+
+    # Last known position, sent by a responder in the vehicle
+    latitude = Column(Float)
+    longitude = Column(Float)
+    located_at = Column(DateTime(timezone=True))
 
     responders = relationship("Responder", back_populates="vehicle")
     active_assignment = relationship(
@@ -78,11 +84,19 @@ class Responder(Base):
     on_duty = Column(Boolean, nullable=False, default=True, server_default=true())
     vehicle_id = Column(Integer, ForeignKey("vehicles.id"), index=True)
 
+    # The account this person logs in with, if they have one
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True)
+
     vehicle = relationship("Vehicle", back_populates="responders")
+    user = relationship("User")
 
     @property
     def vehicle_call_sign(self) -> str | None:
         return self.vehicle.call_sign if self.vehicle else None
+
+    @property
+    def username(self) -> str | None:
+        return self.user.username if self.user else None
 
 
 class Assignment(Base):

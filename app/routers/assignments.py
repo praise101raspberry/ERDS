@@ -7,11 +7,12 @@ from app.models.fleet import Assignment
 from app.models.user import User
 from app.schemas.fleet import AssignmentResponse, AssignmentUpdate, DispatchRequest
 from app.services import dispatch
+from app.services.live import announce_changes
 
 router = APIRouter(
     prefix="/assignments",
     tags=["Dispatch"],
-    dependencies=[Depends(require_dispatcher)],
+    dependencies=[Depends(require_dispatcher), Depends(announce_changes)],
 )
 
 

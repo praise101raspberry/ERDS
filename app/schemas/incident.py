@@ -1,6 +1,8 @@
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.schemas.map import Latitude, Longitude
 
 
 class IncidentType(str, Enum):
@@ -38,6 +40,15 @@ class IncidentFields(BaseModel):
     priority: Priority
     address: str = Field(min_length=1, max_length=255)
     description: str = Field(max_length=500)
+    latitude: Latitude | None = None
+    longitude: Longitude | None = None
+
+    @model_validator(mode="after")
+    def check_position(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Latitude and longitude must be given together")
+
+        return self
 
 
 class IncidentCreate(IncidentFields):
@@ -61,3 +72,5 @@ class IncidentResponse(BaseModel):
     address: str
     description: str | None
     status: str | None
+    latitude: float | None
+    longitude: float | None

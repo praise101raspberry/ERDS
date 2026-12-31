@@ -8,7 +8,11 @@ from tests.test_auth import INCIDENT
 
 pytest.importorskip("PyQt6.QtWidgets", exc_type=ImportError)
 
-from PyQt6.QtWidgets import QApplication
+# These need extra system libraries, which a server may not have
+pytest.importorskip("PyQt6.QtWebEngineWidgets", exc_type=ImportError)
+
+from PyQt6.QtTest import QSignalSpy
+from PyQt6.QtWidgets import QApplication, QLineEdit
 
 from dialogs.responder_dialog import ResponderDialog
 from dialogs.vehicle_dialog import VehicleDialog
@@ -18,6 +22,8 @@ from pages.incidents import IncidentsPage
 from pages.responders import RespondersPage
 from pages.vehicles import VehiclesPage
 from services.api_client import APIClient, APIError
+from services.live_updates import LiveUpdates
+from widgets.location_field import LocationField
 
 
 @pytest.fixture(scope="session")
@@ -194,9 +200,61 @@ def test_vehicle_and_responder_pages(dispatcher):
     dialog = ResponderDialog(None, responders.vehicles, saved)
     assert dialog.data() == {
         key: saved[key]
-        for key in ("full_name", "phone", "service", "vehicle_id", "on_duty")
+        for key in ("full_name", "phone", "service", "vehicle_id", "on_duty", "username")
     }
 
     vehicles = VehiclesPage(dispatcher)
     vehicles.refresh()
     assert rows(vehicles.table) == [["AMB-1", "EMS", "Available", "", "Test Medic"]]
+
+
+def test_location_field(dispatcher):
+    address = QLineEdit("1 Test Street")
+    incident = {"latitude": -25.7, "longitude": 28.2}
+
+    field = LocationField(dispatcher, address, incident)
+    assert field.label.text() == "-25.70000, 28.20000"
+
+    address.setText("2 Test Street")
+    assert "Check the location" in field.label.text()
+
+    field.set_position([-26.0, 28.0])
+    assert field.label.text() == "-26.00000, 28.00000"
+    assert field.data() == {"latitude": -26.0, "longitude": 28.0}
+
+    assert LocationField(dispatcher, address).data() == {
+        "latitude": None, "longitude": None
+    }
+
+
+def test_live_refresh_keeps_the_message_being_read(dispatcher, monkeypatch):
+    page = VehiclesPage(dispatcher)
+
+    page.show_error("A is already On Scene")
+    page.live_refresh()
+    assert page.error_label.text() == "A is already On Scene"
+
+    page.refresh()
+    assert page.error_label.text() == ""
+
+    # A connection problem clears itself once reloading works again
+    with monkeypatch.context() as patch:
+        patch.setattr("services.api_client.requests.request", fail_to_connect)
+        page.live_refresh()
+        assert "Cannot reach" in page.error_label.text()
+
+    page.live_refresh()
+    assert page.error_label.text() == ""
+
+
+def test_live_updates_group_changes_together(qt):
+    live = LiveUpdates(APIClient())
+    changes, moves = QSignalSpy(live.changed), QSignalSpy(live.moved)
+
+    for _ in range(5):
+        live.on_message('{"type": "changed"}')
+    live.on_message('{"type": "moved", "vehicle": {"id": 1}}')
+
+    assert changes.wait(2000)
+    assert (len(changes), len(moves)) == (1, 1)
+    assert moves[0] == [{"id": 1}]

@@ -1,15 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.auth.dependencies import require_dispatcher
 from app.dependencies.database import get_db
 from app.models.fleet import Responder, Vehicle
+from app.models.user import User
 from app.schemas.fleet import ResponderData, ResponderResponse
+from app.services.live import announce_changes
 
 router = APIRouter(
     prefix="/responders",
     tags=["Responders"],
-    dependencies=[Depends(require_dispatcher)],
+    dependencies=[Depends(require_dispatcher), Depends(announce_changes)],
 )
 
 
@@ -17,11 +20,28 @@ def save(responder: Responder, data: ResponderData, db: Session) -> Responder:
     if data.vehicle_id is not None and db.get(Vehicle, data.vehicle_id) is None:
         raise HTTPException(status_code=404, detail="Vehicle not found")
 
-    for field, value in data.model_dump(mode="json").items():
+    user = None
+
+    if data.username:
+        user = db.query(User).filter(User.username == data.username).first()
+
+        if user is None:
+            raise HTTPException(status_code=404, detail="Login account not found")
+
+    for field, value in data.model_dump(mode="json", exclude={"username"}).items():
         setattr(responder, field, value)
 
+    responder.user = user
     db.add(responder)
-    db.commit()
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="That login account belongs to another responder",
+        )
 
     return responder
 
@@ -30,7 +50,7 @@ def save(responder: Responder, data: ResponderData, db: Session) -> Responder:
 def list_responders(db: Session = Depends(get_db)):
     return (
         db.query(Responder)
-        .options(selectinload(Responder.vehicle))
+        .options(selectinload(Responder.vehicle), selectinload(Responder.user))
         .order_by(Responder.full_name)
         .all()
     )

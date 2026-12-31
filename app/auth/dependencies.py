@@ -52,4 +52,5 @@ def require_roles(*roles: Role):
 
 
 require_admin = require_roles(Role.ADMIN)
-require_dispatcher = require_roles(Role.ADMIN, Role.DISPATCHER)
+DISPATCHER_ROLES = (Role.ADMIN, Role.DISPATCHER)
+require_dispatcher = require_roles(*DISPATCHER_ROLES)

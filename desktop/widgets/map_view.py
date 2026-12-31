@@ -1,0 +1,47 @@
+import json
+from pathlib import Path
+
+from PyQt6.QtCore import QUrl, pyqtSignal
+from PyQt6.QtWebEngineCore import QWebEngineSettings
+from PyQt6.QtWebEngineWidgets import QWebEngineView
+
+from pages.web_page import WebPage
+
+MAPS = Path(__file__).resolve().parents[1] / "maps"
+
+
+class MapView(QWebEngineView):
+    """Shows one of the map pages and calls JavaScript functions in it."""
+
+    ready = pyqtSignal()
+
+    def __init__(self, page):
+        super().__init__()
+
+        self.is_ready = False
+
+        self.setPage(WebPage(self))
+
+        # Without this, Qt stops our local page from loading the map images
+        self.settings().setAttribute(
+            QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True
+        )
+
+        self.loadFinished.connect(self.on_loaded)
+        self.load(QUrl.fromLocalFile(str(MAPS / page)))
+
+    def on_loaded(self, ok):
+        self.is_ready = ok
+
+        if ok:
+            self.ready.emit()
+
+    def call(self, function, *arguments, then=None):
+        """Call a function in the page. Its result is passed to then."""
+
+        script = f"{function}({', '.join(json.dumps(a) for a in arguments)})"
+
+        if then:
+            self.page().runJavaScript(script, then)
+        else:
+            self.page().runJavaScript(script)

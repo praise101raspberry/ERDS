@@ -13,6 +13,8 @@ class ResponderDialog(FormDialog):
 
         self.full_name = QLineEdit()
         self.phone = QLineEdit()
+        self.username = QLineEdit()
+        self.username.setPlaceholderText("Optional: needed to share their location")
         self.service = QComboBox()
         self.service.addItems(SERVICES)
         self.vehicle = QComboBox()
@@ -29,6 +31,7 @@ class ResponderDialog(FormDialog):
         if responder:
             self.full_name.setText(responder["full_name"])
             self.phone.setText(responder["phone"])
+            self.username.setText(responder["username"] or "")
             self.service.setCurrentText(responder["service"])
             self.vehicle.setCurrentIndex(
                 self.vehicle.findData(responder["vehicle_id"])
@@ -40,6 +43,7 @@ class ResponderDialog(FormDialog):
         self.form.addRow("Service:", self.service)
         self.form.addRow("Vehicle:", self.vehicle)
         self.form.addRow("On duty:", self.on_duty)
+        self.form.addRow("Login account:", self.username)
 
     def data(self):
         return {
@@ -48,4 +52,5 @@ class ResponderDialog(FormDialog):
             "service": self.service.currentText(),
             "vehicle_id": self.vehicle.currentData(),
             "on_duty": self.on_duty.isChecked(),
+            "username": self.username.text().strip() or None,
         }

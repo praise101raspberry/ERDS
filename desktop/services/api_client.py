@@ -135,3 +135,6 @@ class APIClient:
         return self._request(
             "PUT", f"/assignments/{assignment_id}/status", {"status": status}
         )
+
+    def find_address(self, address):
+        return self._request("POST", "/geocode/", {"address": address})

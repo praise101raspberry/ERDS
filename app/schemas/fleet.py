@@ -23,6 +23,9 @@ class VehicleResponse(BaseModel):
     status: str
     incident_number: str | None
     crew: list[str]
+    latitude: float | None
+    longitude: float | None
+    located_at: datetime | None
 
 
 class ResponderData(BaseModel):
@@ -33,6 +36,8 @@ class ResponderData(BaseModel):
     service: Service
     on_duty: bool = True
     vehicle_id: int | None = None
+    # Login account, needed to share a location
+    username: str | None = None
 
 
 class ResponderResponse(BaseModel):
@@ -45,6 +50,7 @@ class ResponderResponse(BaseModel):
     on_duty: bool
     vehicle_id: int | None
     vehicle_call_sign: str | None
+    username: str | None
 
 
 class DispatchRequest(BaseModel):

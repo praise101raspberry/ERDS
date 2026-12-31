@@ -2,6 +2,8 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidg
 
 from services.api_client import APIError
 
+REFRESH_FAILED = "Could not refresh"
+
 
 class Page(QWidget):
     """A screen with a title, a refresh button and a place for errors.
@@ -52,9 +54,18 @@ class Page(QWidget):
         try:
             self.load()
         except APIError as error:
-            self.show_error(f"Could not refresh: {error}")
+            self.show_error(f"{REFRESH_FAILED}: {error}")
         else:
             self.show_error("")
+
+    def live_refresh(self):
+        """Reload after someone else's change, keeping a message being read."""
+
+        message = self.error_label.text()
+        self.refresh()
+
+        if not self.error_label.text() and not message.startswith(REFRESH_FAILED):
+            self.show_error(message)
 
     def perform(self, action):
         """Run a change, then reload to show what is true on the server."""

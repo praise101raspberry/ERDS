@@ -23,3 +23,11 @@ if len(SECRET_KEY) < MIN_SECRET_KEY_LENGTH:
         f"SECRET_KEY in .env must be at least {MIN_SECRET_KEY_LENGTH} characters. "
         'Generate one with: python -c "import secrets; print(secrets.token_hex(32))"'
     )
+
+# Address lookup. Only used when a dispatcher presses "Find address", and only the
+# address is sent. Set GEOCODER_URL to your own Nominatim server to keep addresses
+# in house, or to nothing to switch the lookup off.
+GEOCODER_URL = os.getenv(
+    "GEOCODER_URL", "https://nominatim.openstreetmap.org/search"
+)
+GEOCODER_COUNTRY = os.getenv("GEOCODER_COUNTRY", "za")

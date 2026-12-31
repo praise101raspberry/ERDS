@@ -26,7 +26,7 @@ ROUTES = [
     ("GET", "/incidents/1", None, STAFF),
     ("PUT", "/incidents/1", {**INCIDENT, "status": "Closed"}, STAFF),
     ("GET", "/map/incidents", None, STAFF),
-    ("GET", "/tracker/location", None, STAFF),
+    ("POST", "/geocode/", {"address": "Church Square"}, STAFF),
     ("POST", "/tracker/location", LOCATION, EVERYONE),
     ("GET", "/auth/me", None, EVERYONE),
     ("GET", "/api/v1/users", None, {"admin"}),
@@ -45,7 +45,12 @@ ROUTES = [
 
 
 @pytest.mark.parametrize("method, path, body, allowed", ROUTES)
-def test_route_permissions(client, login, method, path, body, allowed):
+def test_route_permissions(
+    client, login, monkeypatch, method, path, body, allowed
+):
+    # Tests must never contact the real address lookup
+    monkeypatch.setattr("app.routers.geocode.find_address", lambda address: [])
+
     assert client.request(method, path, json=body).status_code == 401
 
     for role in EVERYONE:

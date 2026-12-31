@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 from login import LoginDialog
 from pages.map import MapPage
 from services.api_client import APIClient
+from services.live_updates import LiveUpdates
 
 from pages.dashboard import DashboardPage
 from pages.incidents import IncidentsPage
@@ -30,6 +31,7 @@ class DispatcherWindow(QMainWindow):
         super().__init__()
 
         self.api = api
+        self.logging_in = False
         self.api.on_session_expired = self.log_in_again
 
         self.setWindowTitle("ERDS Dispatcher Console")
@@ -39,6 +41,16 @@ class DispatcherWindow(QMainWindow):
         self.setup_ui()
         self.create_status_bar()
         self.show_user(user)
+
+        self.live = LiveUpdates(api, self)
+        self.live.changed.connect(self.show_changes)
+        self.live.moved.connect(self.map_page.move_vehicle)
+        self.live.connection_changed.connect(self.show_connection)
+        self.live.start()
+
+    def closeEvent(self, event):
+        self.live.stop()
+        super().closeEvent(event)
 
     def create_menu(self):
         menu = self.menuBar()
@@ -78,7 +90,7 @@ class DispatcherWindow(QMainWindow):
         dashboard = DashboardPage()
         incidents = IncidentsPage(self.api)
         dispatch = DispatchPage(self.api)
-        map_page = MapPage(self.api)
+        self.map_page = MapPage(self.api)
         responders = RespondersPage(self.api)
         vehicles = VehiclesPage(self.api)
         reports = ReportsPage()
@@ -87,7 +99,7 @@ class DispatcherWindow(QMainWindow):
         self.pages.addWidget(dashboard)
         self.pages.addWidget(incidents)
         self.pages.addWidget(dispatch)
-        self.pages.addWidget(map_page)
+        self.pages.addWidget(self.map_page)
         self.pages.addWidget(responders)
         self.pages.addWidget(vehicles)
         self.pages.addWidget(reports)
@@ -119,8 +131,26 @@ class DispatcherWindow(QMainWindow):
         if hasattr(current, "refresh"):
             current.refresh()
 
+    def show_changes(self):
+        """Reload the page being viewed. Others reload when they are opened."""
+
+        current = self.pages.currentWidget()
+
+        if hasattr(current, "live_refresh"):
+            current.live_refresh()
+        elif hasattr(current, "refresh"):
+            current.refresh()
+
+    def show_connection(self, connected):
+        self.live_label.setText(
+            "🟢 Live" if connected else "🔴 Not live: reconnecting"
+        )
+
     def create_status_bar(self):
         status = QStatusBar()
+
+        self.live_label = QLabel("⚪ Connecting")
+        status.addPermanentWidget(self.live_label)
 
         self.user_label = QLabel()
         status.addPermanentWidget(self.user_label)
@@ -133,13 +163,22 @@ class DispatcherWindow(QMainWindow):
     def log_in_again(self):
         """Ask for a new login when the current one has expired."""
 
+        # A live update can arrive while the login window is already open
+        if self.logging_in:
+            return False
+
+        self.logging_in = True
+
         dialog = LoginDialog(
             self.api,
             self,
             "Your session has expired. Please log in again."
         )
 
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        self.logging_in = False
+
+        if not accepted:
             return False
 
         self.show_user(dialog.user)

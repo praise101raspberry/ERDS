@@ -11,6 +11,8 @@ from PyQt6.QtWidgets import (
     QMessageBox,
 )
 
+from widgets.location_field import LocationField
+
 
 class NewIncidentDialog(QDialog):
 
@@ -25,6 +27,7 @@ class NewIncidentDialog(QDialog):
         self.caller_name = QLineEdit()
         self.phone = QLineEdit()
         self.address = QLineEdit()
+        self.location = LocationField(api, self.address)
 
         self.incident_type = QComboBox()
         self.incident_type.addItems([
@@ -53,6 +56,7 @@ class NewIncidentDialog(QDialog):
         form.addRow("Incident Type:", self.incident_type)
         form.addRow("Priority:", self.priority)
         form.addRow("Address:", self.address)
+        form.addRow("Location:", self.location)
         form.addRow("Description:", self.description)
 
         save_btn = QPushButton("Save")
@@ -81,6 +85,7 @@ class NewIncidentDialog(QDialog):
             "priority": self.priority.currentText(),
             "address": self.address.text(),
             "description": self.description.toPlainText(),
+            **self.location.data(),
         }
 
         try:

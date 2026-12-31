@@ -6,11 +6,12 @@ from app.auth.dependencies import require_dispatcher
 from app.dependencies.database import get_db
 from app.models.fleet import Assignment, Vehicle
 from app.schemas.fleet import VehicleData, VehicleResponse
+from app.services.live import announce_changes
 
 router = APIRouter(
     prefix="/vehicles",
     tags=["Vehicles"],
-    dependencies=[Depends(require_dispatcher)],
+    dependencies=[Depends(require_dispatcher), Depends(announce_changes)],
 )
 
 
