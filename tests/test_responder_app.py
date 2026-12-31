@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from tests.test_auth import INCIDENT, RESPONDER
@@ -81,3 +83,13 @@ def test_app_files_are_served(client):
         response = client.get(path)
         assert response.status_code == 200
         assert kind in response.headers["content-type"], path
+
+
+def test_files_stored_for_offline_use_exist(client):
+    # One missing file would stop the whole app from being stored
+    files = re.search(r"FILES = \[(.*?)\]", client.get("/app/sw.js").text, re.S)
+    names = re.findall(r'"([^"]+)"', files[1])
+    assert "app.js" in names
+
+    for name in names:
+        assert client.get(f"/app/{name}").status_code == 200, name

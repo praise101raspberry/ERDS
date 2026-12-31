@@ -1,6 +1,7 @@
 """The desktop client against the real API, without a network or a screen."""
 
 import csv
+import re
 
 import pytest
 import requests
@@ -21,6 +22,7 @@ from PyQt6.QtWidgets import QApplication, QLineEdit, QWidget
 from dialogs.account_dialogs import ChangePasswordDialog, NewAccountDialog, RoleDialog
 from dialogs.responder_dialog import ResponderDialog
 from dialogs.vehicle_dialog import VehicleDialog
+import dispatcher as console
 import theme
 from login import LoginDialog
 from pages.dashboard import DashboardPage
@@ -41,6 +43,26 @@ from widgets.location_field import LocationField
 @pytest.fixture(scope="session")
 def qt():
     yield QApplication.instance() or QApplication([])
+
+
+class FakeMapView(QWidget):
+    """Stands in for the browser that draws the map, and records its calls."""
+
+    ready = pyqtSignal()
+    is_ready = True
+
+    def __init__(self, page):
+        super().__init__()
+        self.calls = []
+
+    def call(self, *arguments):
+        self.calls.append(arguments)
+
+
+@pytest.fixture(autouse=True)
+def fake_maps(monkeypatch):
+    for page in ("dashboard", "map"):
+        monkeypatch.setattr(f"pages.{page}.MapView", FakeMapView)
 
 
 @pytest.fixture
@@ -209,21 +231,7 @@ def test_dispatch_page(dispatcher):
     assert [row[0] for row in rows(page.vehicles)] == ["A", "C"]
 
 
-def test_dispatch_and_map_pages_leave_out_closed_incidents(dispatcher, monkeypatch):
-    class FakeMapView(QWidget):
-        """Stands in for the browser that draws the map."""
-
-        ready = pyqtSignal()
-        is_ready = True
-
-        def __init__(self, page):
-            super().__init__()
-
-        def call(self, *args):
-            pass
-
-    monkeypatch.setattr("pages.map.MapView", FakeMapView)
-
+def test_dispatch_and_map_pages_leave_out_closed_incidents(dispatcher):
     still_open = dispatcher.create_incident(INCIDENT)
     closed = dispatcher.create_incident(INCIDENT)
     dispatcher.update_incident(closed["id"], {**INCIDENT, "status": "Closed"})
@@ -388,6 +396,62 @@ def test_every_priority_and_status_has_a_colour():
     vehicle_only = {"Available", "Out of Service"}
     duty = {"On duty", "Off duty"}
     assert set(theme.STATUSES) == {s.value for s in Status} | vehicle_only | duty
+
+
+def test_dashboard_opens_an_incident_for_dispatch(dispatcher, monkeypatch):
+    # Tests must never connect to a real server
+    monkeypatch.setattr(LiveUpdates, "start", lambda self: None)
+
+    low = dispatcher.create_incident({**INCIDENT, "priority": "Low"})
+    critical = dispatcher.create_incident({**INCIDENT, "priority": "Critical"})
+    window = console.DispatcherWindow(
+        dispatcher, {"username": "dispatcher", "role": "dispatcher"}
+    )
+
+    table = window.dashboard.incidents
+    assert [table.record(row)["id"] for row in range(2)] == [critical["id"], low["id"]]
+
+    table.cellDoubleClicked.emit(1, 0)
+    assert window.pages.currentWidget() is window.dispatch_page
+    assert window.navigation.currentItem().text() == "Dispatch"
+    assert [i["id"] for i in window.dispatch_page.incidents.selected()] == [low["id"]]
+
+    # Both maps follow a vehicle that moves
+    window.live.moved.emit({"id": 1})
+    for page in (window.dashboard, window.map_page):
+        assert page.map.calls[-1] == ("updateVehicle", {"id": 1})
+
+
+def test_incidents_page_shows_open_and_urgent_ones_first(dispatcher):
+    ids = {}
+    for name, priority in (("old", "Critical"), ("low", "Low"),
+                           ("high", "High"), ("new", "Low")):
+        ids[name] = dispatcher.create_incident({**INCIDENT, "priority": priority})["id"]
+    for name in ("old", "new"):
+        dispatcher.update_incident(ids[name], {**INCIDENT, "status": "Closed"})
+
+    page = IncidentsPage(dispatcher)
+    table = page.table
+    assert [table.record(row)["id"] for row in range(4)] == [
+        ids["high"], ids["low"], ids["new"], ids["old"]
+    ]
+
+
+def test_every_icon_can_be_drawn(qt):
+    for file in (theme.LOGO.parent / "icons").glob("*.svg"):
+        image = theme.picture(file.stem, "white").toImage()
+        assert any(
+            image.pixelColor(x, y).alpha()
+            for x in range(image.width()) for y in range(image.height())
+        ), file.name
+
+
+def test_map_markers_have_icons():
+    page = (theme.LOGO.parents[1] / "maps" / "index.html").read_text()
+    names = re.findall(r'": "([a-z-]+)"|\|\| "([a-z-]+)"', page)
+    assert len(names) == 10
+    for pair in names:
+        assert (theme.LOGO.parent / "icons" / f"{''.join(pair)}.svg").exists(), pair
 
 
 def test_logo_can_be_drawn(qt):

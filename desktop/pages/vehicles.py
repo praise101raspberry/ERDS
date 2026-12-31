@@ -6,9 +6,9 @@ from widgets.page import Page
 class VehiclesPage(Page):
 
     def __init__(self, api):
-        super().__init__(api, "🚒 Vehicles")
+        super().__init__(api, "Vehicles", "vehicles")
 
-        button = self.add_button(self.header, "+ New Vehicle", self.new_vehicle)
+        button = self.add_button(self.header, "New Vehicle", self.new_vehicle, "add")
         button.setObjectName("primary")
 
         self.table = DataTable([

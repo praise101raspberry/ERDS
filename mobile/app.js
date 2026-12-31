@@ -5,9 +5,10 @@ const SEND_EVERY = 5000;
 const RESEND_AFTER = 60000;
 const REFRESH_LOGIN_EVERY = 20 * 60000;
 
+// For each status, the next one and its icon
 const NEXT_STEP = {
-    "Assigned": ["En Route", "🚨 En Route"],
-    "En Route": ["On Scene", "📍 On Scene"]
+    "Assigned": ["En Route", "icons/siren.svg"],
+    "En Route": ["On Scene", "icons/location.svg"]
 };
 
 const $ = id => document.getElementById(id);
@@ -175,7 +176,7 @@ function show(status) {
             !status.full_name ? "Your login is not linked to a responder yet. Ask a dispatcher to do this."
             : !status.on_duty ? "You are off duty."
             : !status.vehicle ? "You are not assigned to a vehicle yet."
-            : "✅ Available. Waiting for an incident.";
+            : "Available. Waiting for an incident.";
         return;
     }
 
@@ -206,7 +207,11 @@ function show(status) {
 
     const next = NEXT_STEP[assignment.status];
     $("next").hidden = !next;
-    $("next").textContent = next ? next[1] : "";
+
+    if (next) {
+        $("next-text").textContent = next[0];
+        $("next-icon").src = next[1];
+    }
 
     if (announced !== assignment.id) {
         announced = assignment.id;
@@ -300,7 +305,7 @@ function startSharing() {
     }
 
     $("share").setAttribute("aria-pressed", "true");
-    $("share").textContent = "📍 Sharing my location. Tap to stop";
+    $("share-label").textContent = "Sharing my location. Tap to stop";
     shareText("Finding your location…");
 
     watch = navigator.geolocation.watchPosition(
@@ -337,7 +342,7 @@ function stopSharing() {
     }
 
     $("share").setAttribute("aria-pressed", "false");
-    $("share").textContent = "📍 Share my location";
+    $("share-label").textContent = "Share my location";
     shareText("");
 }
 

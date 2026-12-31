@@ -54,7 +54,7 @@ def start_of_day(date):
 class ReportsPage(Page):
 
     def __init__(self, api):
-        super().__init__(api, "📊 Reports")
+        super().__init__(api, "Reports", "reports")
 
         self.incidents = []
 
@@ -69,7 +69,7 @@ class ReportsPage(Page):
         period.addWidget(self.end)
         self.add_button(period, "Show", self.refresh)
         period.addStretch()
-        self.export_button = self.add_button(period, "💾 Export CSV", self.export)
+        self.export_button = self.add_button(period, "Export CSV", self.export)
         self.export_button.setEnabled(False)
 
         self.incidents_card = StatCard("Incidents", "–", theme.BLUE)

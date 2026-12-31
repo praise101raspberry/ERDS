@@ -1,6 +1,7 @@
 import os
 import sys
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -52,6 +53,7 @@ class DispatcherWindow(QMainWindow):
         self.live = LiveUpdates(api, self)
         self.live.changed.connect(self.show_changes)
         self.live.moved.connect(self.map_page.move_vehicle)
+        self.live.moved.connect(self.dashboard.move_vehicle)
         self.live.connection_changed.connect(self.show_connection)
         self.live.start()
 
@@ -121,6 +123,10 @@ class DispatcherWindow(QMainWindow):
 
         ])
 
+        for row in range(self.navigation.count()):
+            item = self.navigation.item(row)
+            item.setIcon(theme.icon(item.text().lower(), theme.MUTED))
+
         self.navigation.setCurrentRow(0)
         self.navigation.currentTextChanged.connect(self.change_page)
 
@@ -128,18 +134,19 @@ class DispatcherWindow(QMainWindow):
         self.pages = QStackedWidget()
         self.pages.setContentsMargins(16, 12, 16, 12)
 
-        dashboard = DashboardPage(self.api)
+        self.dashboard = DashboardPage(self.api)
+        self.dashboard.incident_chosen.connect(self.dispatch_incident)
         incidents = IncidentsPage(self.api)
-        dispatch = DispatchPage(self.api)
+        self.dispatch_page = DispatchPage(self.api)
         self.map_page = MapPage(self.api)
         responders = RespondersPage(self.api)
         vehicles = VehiclesPage(self.api)
         reports = ReportsPage(self.api)
         self.settings_page = SettingsPage(self.api, user)
 
-        self.pages.addWidget(dashboard)
+        self.pages.addWidget(self.dashboard)
         self.pages.addWidget(incidents)
-        self.pages.addWidget(dispatch)
+        self.pages.addWidget(self.dispatch_page)
         self.pages.addWidget(self.map_page)
         self.pages.addWidget(responders)
         self.pages.addWidget(vehicles)
@@ -172,6 +179,13 @@ class DispatcherWindow(QMainWindow):
         if hasattr(current, "refresh"):
             current.refresh()
 
+    def dispatch_incident(self, incident_id):
+        """Open the Dispatch page with an incident already selected."""
+
+        [item] = self.navigation.findItems("Dispatch", Qt.MatchFlag.MatchExactly)
+        self.navigation.setCurrentItem(item)
+        self.dispatch_page.choose(incident_id)
+
     def show_changes(self):
         """Reload the page being viewed. Others reload when they are opened."""
 
@@ -184,13 +198,14 @@ class DispatcherWindow(QMainWindow):
 
     def show_connection(self, connected):
         self.live_label.setText(
-            "🟢 Live" if connected else "🔴 Not live: reconnecting"
+            f'<span style="color:{theme.GREEN}">●</span> Live' if connected
+            else f'<span style="color:{theme.RED}">●</span> Not live: reconnecting'
         )
 
     def create_status_bar(self):
         status = QStatusBar()
 
-        self.live_label = QLabel("⚪ Connecting")
+        self.live_label = QLabel("Connecting")
         status.addPermanentWidget(self.live_label)
 
         self.user_label = QLabel()
@@ -199,7 +214,7 @@ class DispatcherWindow(QMainWindow):
         self.setStatusBar(status)
 
     def show_user(self, user):
-        self.user_label.setText(f"👤 {user['username']} ({user['role']})")
+        self.user_label.setText(f"{user['username']} ({user['role']})")
         self.settings_page.set_user(user)
 
     def log_in_again(self):

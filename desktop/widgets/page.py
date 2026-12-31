@@ -1,5 +1,6 @@
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+import theme
 from services.api_client import APIError
 
 REFRESH_FAILED = "Could not refresh"
@@ -11,7 +12,7 @@ class Page(QWidget):
     Subclasses implement load(), which may raise APIError.
     """
 
-    def __init__(self, api, title):
+    def __init__(self, api, title, icon):
         super().__init__()
 
         self.api = api
@@ -23,9 +24,12 @@ class Page(QWidget):
         label = QLabel(title)
         label.setObjectName("title")
 
+        picture = QLabel()
+        picture.setPixmap(theme.picture(icon, theme.ALARM, 26))
+        self.header.addWidget(picture)
         self.header.addWidget(label)
         self.header.addStretch()
-        self.add_button(self.header, "🔄 Refresh", self.refresh)
+        self.add_button(self.header, "Refresh", self.refresh, "refresh")
 
         self.error_label = QLabel()
         self.error_label.setWordWrap(True)
@@ -35,8 +39,12 @@ class Page(QWidget):
         self.content.addLayout(self.header)
         self.content.addWidget(self.error_label)
 
-    def add_button(self, layout, text, action):
+    def add_button(self, layout, text, action, icon=None):
         button = QPushButton(text)
+
+        if icon:
+            theme.add_icon(button, icon)
+
         button.clicked.connect(lambda: action())
         layout.addWidget(button)
 

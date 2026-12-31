@@ -49,3 +49,20 @@ class MapView(QWebEngineView):
             self.page().runJavaScript(script, then)
         else:
             self.page().runJavaScript(script)
+
+
+def show_live_map(view, api):
+    """Put the open incidents, and vehicles with a known position, on the map."""
+
+    vehicles = api.get_vehicles()
+
+    view.call(
+        "updateMap",
+        api.get_map_incidents(),
+        [v for v in vehicles if v["latitude"] is not None],
+    )
+
+
+def move_vehicle(view, vehicle):
+    if view.is_ready:
+        view.call("updateVehicle", vehicle)

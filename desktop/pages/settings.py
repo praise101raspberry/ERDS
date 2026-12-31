@@ -20,7 +20,7 @@ from widgets.page import Page
 class SettingsPage(Page):
 
     def __init__(self, api, user):
-        super().__init__(api, "⚙️ Settings")
+        super().__init__(api, "Settings", "settings")
 
         self.user_label = QLabel()
         password_row = QHBoxLayout()
@@ -40,7 +40,7 @@ class SettingsPage(Page):
         ])
 
         buttons = QHBoxLayout()
-        self.add_button(buttons, "+ New account", self.new_account)
+        self.add_button(buttons, "New account", self.new_account, "add")
         self.add_button(buttons, "Change role", self.change_role)
         self.add_button(buttons, "Reset password", self.reset_password)
         buttons.addStretch()

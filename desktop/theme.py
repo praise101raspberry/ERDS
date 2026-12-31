@@ -2,7 +2,9 @@
 
 from pathlib import Path
 
-from PyQt6.QtGui import QColor, QIcon, QPalette
+from PyQt6.QtCore import QByteArray, Qt
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap
+from PyQt6.QtSvg import QSvgRenderer
 
 NAME = "Siyeza"
 LOGO = Path(__file__).parent / "images" / "logo.svg"
@@ -84,6 +86,8 @@ STYLE = f"""
 #card[alert="true"] {{ background: {ALARM}; border-color: {RED}; }}
 #card[alert="true"] #cardTitle {{ color: white; }}
 #cardTitle {{ color: {MUTED}; }}
+#section {{ font-size: 16px; font-weight: bold; }}
+#clock {{ color: {MUTED}; font-size: 18px; font-weight: bold; padding-right: 8px; }}
 #cardValue {{ font-size: 30px; font-weight: bold; }}
 
 QPushButton {{
@@ -170,6 +174,36 @@ QMenuBar::item:selected {{ background: {SURFACE}; color: {TEXT}; }}
 QStatusBar::item {{ border: none; }}
 QStatusBar QLabel {{ color: {MUTED}; padding: 4px 8px; }}
 """
+
+
+def picture(name, color, size=20):
+    """One of the line icons, in the given colour."""
+
+    svg = (LOGO.parent / "icons" / f"{name}.svg").read_text()
+    pixmap = QPixmap(size * 2, size * 2)
+    pixmap.fill(Qt.GlobalColor.transparent)
+
+    painter = QPainter(pixmap)
+    QSvgRenderer(QByteArray(svg.replace("currentColor", color).encode())).render(painter)
+    painter.end()
+
+    # Drawn at twice the size, so it stays sharp on high resolution screens
+    pixmap.setDevicePixelRatio(2)
+
+    return pixmap
+
+
+def icon(name, color=None):
+    icon = QIcon(picture(name, color or TEXT))
+    icon.addPixmap(picture(name, "white"), QIcon.Mode.Selected)
+
+    return icon
+
+
+def add_icon(button, name):
+    button.setIcon(icon(name))
+    # Qt puts the icon right against the text
+    button.setText(f" {button.text().strip()}")
 
 
 def logo(size):

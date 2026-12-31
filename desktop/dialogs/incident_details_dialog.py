@@ -141,7 +141,7 @@ class IncidentDetailsDialog(QDialog):
 
         buttons.addStretch()
 
-        save_btn = QPushButton("💾 Save")
+        save_btn = QPushButton("Save")
         save_btn.setObjectName("primary")
         close_btn = QPushButton("Close")
 

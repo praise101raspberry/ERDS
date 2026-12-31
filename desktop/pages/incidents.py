@@ -11,6 +11,7 @@ import theme
 from dialogs.incident_details_dialog import IncidentDetailsDialog
 
 from services.api_client import APIError
+from services.urgency import open_first
 from dialogs.new_incident_dialog import NewIncidentDialog
 from widgets.data_table import DataTable
 from widgets.stat_card import StatCard
@@ -27,15 +28,23 @@ class IncidentsPage(QWidget):
 
         header = QHBoxLayout()
 
-        title = QLabel("🚨 Incident Management")
+        picture = QLabel()
+        picture.setPixmap(theme.picture("incidents", theme.ALARM, 26))
+        header.addWidget(picture)
+        title = QLabel("Incidents")
         title.setObjectName("title")
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("🔍 Search incidents...")
+        self.search.setPlaceholderText("Search incidents...")
 
-        new_btn = QPushButton("+ New Incident")
+        new_btn = QPushButton("New Incident")
+        theme.add_icon(new_btn, "add")
+        self.search.addAction(
+            theme.icon("search", theme.GREY), QLineEdit.ActionPosition.LeadingPosition
+        )
         new_btn.setObjectName("primary")
-        refresh_btn = QPushButton("🔄 Refresh")
+        refresh_btn = QPushButton("Refresh")
+        theme.add_icon(refresh_btn, "refresh")
 
         header.addWidget(title)
         header.addStretch()
@@ -114,7 +123,7 @@ class IncidentsPage(QWidget):
             return
 
         self.error_label.hide()
-        self.table.show_records(incidents)
+        self.table.show_records(sorted(incidents, key=open_first))
 
         # Calculate statistics
         active = 0

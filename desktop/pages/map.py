@@ -1,13 +1,13 @@
 from PyQt6.QtWidgets import QLabel
 
-from widgets.map_view import MapView
+from widgets.map_view import MapView, move_vehicle, show_live_map
 from widgets.page import Page
 
 
 class MapPage(Page):
 
     def __init__(self, api):
-        super().__init__(api, "🗺️ Live Map")
+        super().__init__(api, "Live Map", "map")
 
         self.missing_label = QLabel()
         self.missing_label.setWordWrap(True)
@@ -23,14 +23,9 @@ class MapPage(Page):
             return
 
         incidents = self.api.get_active_incidents()
-        vehicles = self.api.get_vehicles()
 
         self.show_missing(incidents)
-        self.map.call(
-            "updateMap",
-            self.api.get_map_incidents(),
-            [v for v in vehicles if v["latitude"] is not None],
-        )
+        show_live_map(self.map, self.api)
 
     def show_missing(self, incidents):
         """Say which open incidents the map cannot show."""
@@ -43,10 +38,9 @@ class MapPage(Page):
 
         self.missing_label.setVisible(bool(missing))
         self.missing_label.setText(
-            f"⚠️ Open incidents without a location: {', '.join(missing)}. "
+            f"Open incidents without a location: {', '.join(missing)}. "
             "Open them on the Incidents page and choose “Set on map”."
         )
 
     def move_vehicle(self, vehicle):
-        if self.map.is_ready:
-            self.map.call("updateVehicle", vehicle)
+        move_vehicle(self.map, vehicle)

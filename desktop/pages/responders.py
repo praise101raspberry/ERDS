@@ -6,12 +6,12 @@ from widgets.page import Page
 class RespondersPage(Page):
 
     def __init__(self, api):
-        super().__init__(api, "👮 Responders")
+        super().__init__(api, "Responders", "responders")
 
         self.vehicles = []
         self.logins = []
 
-        button = self.add_button(self.header, "+ New Responder", self.new_responder)
+        button = self.add_button(self.header, "New Responder", self.new_responder, "add")
         button.setObjectName("primary")
 
         self.table = DataTable([

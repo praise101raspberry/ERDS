@@ -15,14 +15,14 @@
 const OLD_AFTER_MINUTES = 5;
 
 const INCIDENT_ICONS = {
-    "Medical": "🚑",
-    "Fire": "🔥",
-    "Motor Vehicle Accident": "💥",
-    "Crime": "🚨",
-    "Rescue": "🛟"
+    "Medical": "medical",
+    "Fire": "fire",
+    "Motor Vehicle Accident": "accident",
+    "Crime": "crime",
+    "Rescue": "rescue"
 };
 
-const VEHICLE_ICONS = { "Police": "🚓", "EMS": "🚑", "Fire": "🚒" };
+const VEHICLE_ICONS = { "Police": "police-car", "EMS": "vehicles", "Fire": "fire-engine" };
 
 const map = createMap();
 
@@ -32,7 +32,8 @@ const vehicleMarkers = new Map();
 
 function pin(icon, className) {
     return L.divIcon({
-        html: icon,
+        // Only names from the lists above, never typed-in text
+        html: `<img src="../images/icons/${icon}.svg" alt="">`,
         className: "pin " + className,
         iconSize: [34, 34]
     });
@@ -86,7 +87,7 @@ function isOld(vehicle) {
 
 function updateVehicle(vehicle) {
     const icon = pin(
-        VEHICLE_ICONS[vehicle.service] || "🚙",
+        VEHICLE_ICONS[vehicle.service] || "vehicles",
         isOld(vehicle) ? "vehicle old" : "vehicle"
     );
 
@@ -109,7 +110,7 @@ function updateMap(incidents, vehicles) {
         place(
             incidentMarkers,
             incident,
-            pin(INCIDENT_ICONS[incident.incident_type] || "❗", incident.priority),
+            pin(INCIDENT_ICONS[incident.incident_type] || "other", incident.priority),
             popup(incident.incident_number, [
                 incident.incident_type,
                 "Priority: " + incident.priority,

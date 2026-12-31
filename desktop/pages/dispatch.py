@@ -1,32 +1,21 @@
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
 from services.formatting import local_time
+from services.urgency import urgency
 from widgets.data_table import DataTable
 from widgets.page import Page
-
-PRIORITIES = ["Critical", "High", "Medium", "Low"]
-
-
-def urgency(incident):
-    """Most urgent first, then longest waiting."""
-
-    priority = incident["priority"]
-    # An unknown priority goes to the top, where it will be noticed
-    rank = PRIORITIES.index(priority) if priority in PRIORITIES else -1
-
-    return rank, incident["id"]
 
 
 class DispatchPage(Page):
 
     def __init__(self, api):
-        super().__init__(api, "🚑 Dispatch")
+        super().__init__(api, "Dispatch", "dispatch")
 
         self.incidents = DataTable([
             ("Incident", lambda i: i["incident_number"]),
             ("Type", lambda i: i["incident_type"]),
             ("Priority", lambda i: i["priority"]),
-            ("Status", lambda i: i["status"]),
+            ("Status", lambda i: i["status"] or ""),
             ("Address", lambda i: i["address"]),
         ])
 
@@ -51,7 +40,7 @@ class DispatchPage(Page):
         self.content.addLayout(top, 3)
 
         button = self.add_button(
-            self.content, "🚨 Dispatch selected units", self.dispatch
+            self.content, "Dispatch selected units", self.dispatch, "dispatch"
         )
         button.setObjectName("alarm")
 
@@ -86,6 +75,14 @@ class DispatchPage(Page):
             [v for v in vehicles if v["status"] == "Available"]
         )
         self.units.show_records(units)
+
+    def choose(self, incident_id):
+        """Select an incident that was picked on another page."""
+
+        for row in range(self.incidents.rowCount()):
+            if self.incidents.record(row)["id"] == incident_id:
+                self.incidents.selectRow(row)
+                self.incidents.scrollToItem(self.incidents.item(row, 0))
 
     def dispatch(self):
         incidents = self.incidents.selected()

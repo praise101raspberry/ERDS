@@ -1,5 +1,6 @@
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
+import theme
 from dialogs.location_dialog import LocationDialog
 
 
@@ -22,7 +23,8 @@ class LocationField(QWidget):
         self.label = QLabel()
         self.label.setWordWrap(True)
 
-        button = QPushButton("📍 Set on map")
+        button = QPushButton("Set on map")
+        theme.add_icon(button, "map")
         button.setAutoDefault(False)
         button.clicked.connect(self.choose)
 
@@ -38,7 +40,7 @@ class LocationField(QWidget):
         if not self.position:
             text = "Not on the map yet"
         elif self.address_input.text() != self.position_address:
-            text = "⚠️ The address changed. Check the location."
+            text = "The address changed. Check the location."
         else:
             text = f"{self.position[0]:.5f}, {self.position[1]:.5f}"
 

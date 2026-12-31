@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+import theme
 from services.api_client import APIError
 from widgets.map_view import MapView
 
@@ -29,7 +30,8 @@ class LocationDialog(QDialog):
         self.address = QLineEdit(address)
         self.address.setPlaceholderText("Address")
 
-        find_button = QPushButton("🔍 Find address")
+        find_button = QPushButton("Find address")
+        theme.add_icon(find_button, "search")
         find_button.setAutoDefault(False)
         find_button.setToolTip("Sends only this address to the address lookup service")
         find_button.clicked.connect(self.find_address)

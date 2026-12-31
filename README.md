@@ -18,6 +18,10 @@ This project is being developed as both a portfolio project and a large-scale so
 
 All people, addresses and incidents shown are made up.
 
+**Dashboard:** what needs attention now, with a live map. Double-click an incident to dispatch units.
+
+![Dashboard with incident counts, the most urgent incidents and a live map](docs/screenshots/dashboard.png)
+
 **Dispatching:** the most urgent incidents come first, next to the units that are free.
 
 ![Dispatch page with open incidents, available units and active units](docs/screenshots/dispatch.png)

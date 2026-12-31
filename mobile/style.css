@@ -51,6 +51,8 @@ section { margin: 20px 0; padding: 16px; border-radius: 12px; background: #1D1D2
 .links { display: flex; gap: 12px; }
 .links a { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 
+button img, .links img { width: 1.2em; height: 1.2em; margin-right: 10px; vertical-align: -0.2em; }
+
 #notice { margin: 0 0 12px; padding: 12px; border-radius: 10px; background: #922B21; }
 
 #priority { padding: 4px 10px; border-radius: 8px; color: black; background: #7DCEA0; font-weight: bold; }

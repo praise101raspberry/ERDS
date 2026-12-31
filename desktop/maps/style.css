@@ -14,13 +14,17 @@ html, body, #map {
     border: 3px solid white;
     border-radius: 50%;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-    font-size: 16px;
 }
 
-.vehicle { border-radius: 6px; background: #2C3E50; }
+.pin img { width: 20px; height: 20px; }
+
+/* The icons are black: turn them white on dark colours */
+.Critical img, .vehicle img { filter: invert(1); }
+
+.vehicle { border-radius: 6px; background: #1D1D22; }
 .old { opacity: 0.5; }
 
-.Critical { background: #C0392B; }
+.Critical { background: #D32F2F; }
 .High { background: #E67E22; }
 .Medium { background: #F1C40F; }
 .Low { background: #27AE60; }
