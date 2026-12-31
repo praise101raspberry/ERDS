@@ -63,10 +63,16 @@ if [[ -z $(swapon --show) && $(awk '/MemTotal/ {print $2}' /proc/meminfo) -lt 40
 fi
 
 say "Turning on the firewall"
-# Whichever port SSH uses here stays open
-while read -r port; do
+# Ubuntu only makes this folder at the first login, and sshd needs it to answer
+install -d -m 755 /run/sshd
+
+# Whichever port SSH uses here stays open. Without one, stop before locking the door
+ssh_ports=$(sshd -T | awk '$1 == "port" {print $2}')
+[[ -n $ssh_ports ]] || fail "Could not find the SSH port, so the firewall was not turned on."
+
+for port in $ssh_ports; do
     ufw allow "$port/tcp"
-done < <(sshd -T | awk '$1 == "port" {print $2}')
+done
 ufw allow 80/tcp
 ufw allow 443/tcp
 ufw --force enable
@@ -79,7 +85,8 @@ KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
 SSH
 sshd -t
-systemctl reload ssh
+# Ubuntu may only start SSH when somebody connects, and then it reads this anyway
+systemctl try-reload-or-restart ssh
 
 say "Downloading Siyeza"
 if [[ ! -d $FOLDER/.git ]]; then

@@ -90,6 +90,9 @@ jobs:
       - name: Refuse to Lock Everybody Out
         run: |
           sudo rm -f /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys
+          # As on a new server, where nobody has used SSH since it started
+          sudo systemctl stop ssh.service && sudo rm -rf /run/sshd
+          sudo ufw --force reset
           if sudo bash scripts/server/setup.sh localhost; then exit 1; fi
 
       - name: Set Up the Server Twice
@@ -110,7 +113,7 @@ jobs:
           curl --insecure --fail https://localhost/health
           ssh -i key -o StrictHostKeyChecking=accept-new root@localhost true
           sudo sshd -T | grep -x "passwordauthentication no"
-          sudo ufw status | grep -E "^443/tcp +ALLOW"
+          for port in 22 80 443; do sudo ufw status | grep -E "^$port/tcp +ALLOW"; done
           test "$(sudo stat -c %a /opt/siyeza/.env)" = 600
           systemctl is-active siyeza-offsite.timer
           sudo sh -c 'ls /opt/siyeza/backups/*.dump'
@@ -124,4 +127,4 @@ jobs:
 
       - name: Show Logs
         if: failure()
-        run: cd /opt/siyeza && sudo docker compose logs
+        run: cd /opt/siyeza && sudo docker compose ps && sudo docker compose logs
