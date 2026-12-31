@@ -58,3 +58,23 @@ def test_older_rows_with_unlisted_types_can_still_be_read(client, login, db_fact
 
     response = client.get("/incidents/", headers=login("dispatcher"))
     assert response.json()[0]["incident_type"] == "Medical Emergency"
+
+
+def test_active_filter_leaves_out_only_closed_incidents(client, login, db_factory):
+    headers = login("dispatcher")
+
+    with db_factory() as db:
+        for number, status in enumerate(["New", "On Scene", "Closed", "Older"]):
+            db.add(Incident(**INCIDENT, incident_number=str(number), status=status))
+        db.commit()
+
+        # Older rows may have no status, and must not disappear
+        db.query(Incident).filter_by(status="Older").update({"status": None})
+        db.commit()
+
+    def numbers(path):
+        response = client.get(path, headers=headers)
+        return [incident["incident_number"] for incident in response.json()]
+
+    assert numbers("/incidents/?active=true") == ["0", "1", "3"]
+    assert numbers("/incidents/") == ["0", "1", "2", "3"]

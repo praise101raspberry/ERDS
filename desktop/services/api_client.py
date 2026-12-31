@@ -96,6 +96,9 @@ class APIClient:
     def get_incidents(self):
         return self._request("GET", "/incidents/")
 
+    def get_active_incidents(self):
+        return self._request("GET", "/incidents/?active=true")
+
     def create_incident(self, incident):
         return self._request("POST", "/incidents/", incident)
 

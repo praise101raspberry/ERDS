@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_dispatcher
@@ -82,8 +83,16 @@ def create_incident(data: IncidentCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/", response_model=list[IncidentResponse])
-def get_incidents(db: Session = Depends(get_db)):
-    return db.query(Incident).order_by(Incident.id).all()
+def get_incidents(active: bool = False, db: Session = Depends(get_db)):
+    query = db.query(Incident)
+
+    if active:
+        # Older rows may have no status. SQL would leave them out of a plain !=
+        query = query.filter(
+            or_(Incident.status.is_(None), Incident.status != Status.CLOSED.value)
+        )
+
+    return query.order_by(Incident.id).all()
 
 
 @router.get("/{incident_id}", response_model=IncidentResponse)

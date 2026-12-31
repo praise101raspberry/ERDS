@@ -74,13 +74,11 @@ class DispatchPage(Page):
 
     def load(self):
         # Fetch everything first, so a failure cannot leave a half-updated page
-        incidents = self.api.get_incidents()
+        incidents = self.api.get_active_incidents()
         vehicles = self.api.get_vehicles()
         units = self.api.get_active_assignments()
 
-        self.incidents.show_records(sorted(
-            (i for i in incidents if i["status"] != "Closed"), key=urgency
-        ))
+        self.incidents.show_records(sorted(incidents, key=urgency))
         self.vehicles.show_records(
             [v for v in vehicles if v["status"] == "Available"]
         )

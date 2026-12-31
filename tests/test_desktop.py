@@ -13,8 +13,9 @@ pytest.importorskip("PyQt6.QtWidgets", exc_type=ImportError)
 # These need extra system libraries, which a server may not have
 pytest.importorskip("PyQt6.QtWebEngineWidgets", exc_type=ImportError)
 
+from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtTest import QSignalSpy
-from PyQt6.QtWidgets import QApplication, QLineEdit
+from PyQt6.QtWidgets import QApplication, QLineEdit, QWidget
 
 from dialogs.account_dialogs import ChangePasswordDialog, NewAccountDialog, RoleDialog
 from dialogs.responder_dialog import ResponderDialog
@@ -23,6 +24,7 @@ from login import LoginDialog
 from pages.dashboard import DashboardPage
 from pages.dispatch import DispatchPage
 from pages.incidents import IncidentsPage
+from pages.map import MapPage
 from pages.reports import ReportsPage
 from pages.responders import RespondersPage
 from pages.settings import SettingsPage
@@ -180,6 +182,36 @@ def test_dispatch_page(dispatcher):
 
     page.set_status("Cleared")
     assert [row[0] for row in rows(page.vehicles)] == ["A", "C"]
+
+
+def test_dispatch_and_map_pages_leave_out_closed_incidents(dispatcher, monkeypatch):
+    class FakeMapView(QWidget):
+        """Stands in for the browser that draws the map."""
+
+        ready = pyqtSignal()
+        is_ready = True
+
+        def __init__(self, page):
+            super().__init__()
+
+        def call(self, *args):
+            pass
+
+    monkeypatch.setattr("pages.map.MapView", FakeMapView)
+
+    still_open = dispatcher.create_incident(INCIDENT)
+    closed = dispatcher.create_incident(INCIDENT)
+    dispatcher.update_incident(closed["id"], {**INCIDENT, "status": "Closed"})
+
+    page = DispatchPage(dispatcher)
+    page.refresh()
+    assert [row[0] for row in rows(page.incidents)] == [still_open["incident_number"]]
+
+    page = MapPage(dispatcher)
+    page.refresh()
+    assert page.error_label.text() == ""
+    assert still_open["incident_number"] in page.missing_label.text()
+    assert closed["incident_number"] not in page.missing_label.text()
 
 
 def test_vehicle_and_responder_pages(dispatcher, add_user):

@@ -22,7 +22,7 @@ class MapPage(Page):
         if not self.map.is_ready:
             return
 
-        incidents = self.api.get_incidents()
+        incidents = self.api.get_active_incidents()
         vehicles = self.api.get_vehicles()
 
         self.show_missing(incidents)
@@ -38,7 +38,7 @@ class MapPage(Page):
         missing = [
             i["incident_number"]
             for i in incidents
-            if i["status"] != "Closed" and i["latitude"] is None
+            if i["latitude"] is None
         ]
 
         self.missing_label.setVisible(bool(missing))
