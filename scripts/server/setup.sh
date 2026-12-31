@@ -107,6 +107,10 @@ ENV
     )
 fi
 
+# Said outright and every time, as a server can override the defaults
+chmod 600 .env
+chmod 700 backups
+
 say "Starting Siyeza. The first time takes several minutes"
 docker compose up --build --detach --wait --wait-timeout 600
 

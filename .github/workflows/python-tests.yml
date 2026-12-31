@@ -119,7 +119,8 @@ jobs:
           ssh -i key "$USER@localhost" true
           sudo sshd -T | grep -x "passwordauthentication no"
           for port in 22 80 443; do sudo ufw status | grep -E "^$port/tcp +ALLOW"; done
-          test "$(sudo stat -c %a /opt/siyeza/.env)" = 600
+          sudo stat -c "%a %U %n" /opt/siyeza/.env /opt/siyeza/backups | tee modes
+          grep "^600 root .*env" modes && grep "^700 root .*backups" modes
           systemctl is-active siyeza-offsite.timer
           sudo sh -c 'ls /opt/siyeza/backups/*.dump'
 
