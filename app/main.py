@@ -1,5 +1,7 @@
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
+from app.core.config import BASE_DIR
 from app.api.v1.router import api_router
 from app.routers import auth
 from app.routers.incidents import router as incidents_router
@@ -9,6 +11,7 @@ from app.routers import (
     geocode,
     live,
     reports,
+    responder_app,
     responders,
     tracker,
     vehicles,
@@ -30,6 +33,10 @@ app.include_router(assignments.router)
 app.include_router(geocode.router)
 app.include_router(live.router)
 app.include_router(reports.router)
+app.include_router(responder_app.router)
+
+# The web app responders use on their phones
+app.mount("/app", StaticFiles(directory=BASE_DIR / "mobile", html=True))
 
 @app.get("/")
 def root():

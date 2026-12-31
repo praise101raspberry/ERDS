@@ -1,0 +1,51 @@
+name: erds
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: erds
+      POSTGRES_DB: erds
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erds -d erds -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://erds:${POSTGRES_PASSWORD}@db:5432/erds
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      GEOCODER_URL: ${GEOCODER_URL-https://nominatim.openstreetmap.org/search}
+      GEOCODER_COUNTRY: ${GEOCODER_COUNTRY-za}
+    ports:
+      # Only this computer can use this address. Everyone else goes through Caddy
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      ERDS_ADDRESS: ${ERDS_ADDRESS:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  db_data:
+  caddy_data:

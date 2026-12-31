@@ -2,6 +2,9 @@ import re
 
 import pytest
 
+from app.auth.jwt_handler import create_access_token
+from app.routers import auth
+from app.services import login_limiter
 from tests.conftest import PASSWORD
 
 INCIDENT = {
@@ -35,6 +38,8 @@ ROUTES = [
     ("PUT", "/api/v1/users/99/role", {"role": "admin"}, {"admin"}),
     ("PUT", "/auth/password",
      {"current_password": "wrong", "new_password": PASSWORD}, EVERYONE),
+    ("GET", "/me/assignment", None, EVERYONE),
+    ("PUT", "/me/assignments/1/status", {"status": "En Route"}, EVERYONE),
     ("GET", "/dashboard", None, STAFF),
     ("GET", "/reports?start=2026-01-01T00:00:00Z&end=2026-02-01T00:00:00Z",
      None, STAFF),
@@ -67,7 +72,8 @@ def test_route_permissions(
 def test_every_route_is_covered(client):
     """A new route must be added to ROUTES, or listed here as public."""
 
-    public = {("GET", "/"), ("GET", "/health"), ("POST", "/auth/login")}
+    public = {("GET", "/"), ("GET", "/health"), ("POST", "/auth/login"),
+              ("POST", "/auth/refresh")}
 
     found = {
         (method.upper(), re.sub(r"{\w+}", "ID", path))
@@ -173,3 +179,59 @@ def test_admin_changes_roles_but_not_their_own(client, login):
     assert change("responder") == 200
     assert client.get("/incidents/", headers=other).status_code == 200
     assert change("admin") == 409
+
+
+def test_refresh_extends_a_login(client, add_user, monkeypatch):
+    user_id = add_user("someone", "responder")
+    add_user("admin", "admin")
+    credentials = {"username": "someone", "password": PASSWORD}
+    first = client.post("/auth/login", json=credentials).json()["access_token"]
+
+    def refresh(token):
+        return client.post(
+            "/auth/refresh", headers={"Authorization": f"Bearer {token}"}
+        )
+
+    second = refresh(first).json()["access_token"]
+    assert refresh(second).status_code == 200
+
+    # Not without a token, and not with one that did not come from a login
+    assert client.post("/auth/refresh").status_code == 401
+    assert refresh(create_access_token({"sub": "someone"})).status_code == 401
+
+    # Not longer than one shift, however often it is refreshed
+    with monkeypatch.context() as patch:
+        patch.setattr(auth, "MAX_LOGIN_SECONDS", -1)
+        assert refresh(second).status_code == 401
+
+    # Not after the password was reset
+    client.put(
+        f"/api/v1/users/{user_id}/password",
+        json={"password": "brand-new-pass"},
+        headers={"Authorization": f"Bearer {create_access_token({'sub': 'admin'})}"},
+    )
+    assert refresh(second).status_code == 401
+
+
+def test_password_guessing_is_slowed_down(client, add_user, monkeypatch):
+    monkeypatch.setattr(login_limiter, "MAX_FAILURES", 3)
+    add_user("someone", "dispatcher")
+    add_user("other", "dispatcher")
+
+    def log_in(username, password):
+        return client.post(
+            "/auth/login", json={"username": username, "password": password}
+        ).status_code
+
+    # Succeeding starts the count again
+    for _ in range(login_limiter.MAX_FAILURES - 1):
+        assert log_in("someone", "wrong") == 401
+    assert log_in("someone", PASSWORD) == 200
+
+    for _ in range(login_limiter.MAX_FAILURES):
+        assert log_in("someone", "wrong") == 401
+    assert log_in("someone", PASSWORD) == 429
+    assert log_in("other", PASSWORD) == 200
+
+    monkeypatch.setattr(login_limiter, "WINDOW_SECONDS", 0)
+    assert log_in("someone", PASSWORD) == 200

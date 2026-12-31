@@ -20,11 +20,17 @@ from app.database.database import Base
 from app.dependencies.database import get_db
 from app.main import app
 from app.models.user import User
+from app.services import login_limiter
 
 PASSWORD = "correct-horse"
 
 # Hashing is slow by design, so do it once
 PASSWORD_HASH = hash_password(PASSWORD)
+
+
+@pytest.fixture(autouse=True)
+def forget_failed_logins():
+    login_limiter._failures.clear()
 
 
 @pytest.fixture

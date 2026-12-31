@@ -1,0 +1,17 @@
+{
+	# Browsers do not send a name when the address is an IP address
+	default_sni {$ERDS_ADDRESS:localhost}
+	skip_install_trust
+}
+
+{$ERDS_ADDRESS:localhost} {
+	encode gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+	}
+
+	reverse_proxy {$ERDS_UPSTREAM:api:8000}
+}

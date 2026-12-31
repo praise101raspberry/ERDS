@@ -9,13 +9,18 @@ from app.models.user import Role, User
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user(
+def get_token_payload(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict | None:
+    return verify_access_token(credentials.credentials) if credentials else None
+
+
+def get_current_user(
+    payload: dict | None = Depends(get_token_payload),
     db: Session = Depends(get_db),
 ) -> User:
     """Return the user the token belongs to, or respond with 401."""
 
-    payload = verify_access_token(credentials.credentials) if credentials else None
     username = payload.get("sub") if payload else None
 
     user = (

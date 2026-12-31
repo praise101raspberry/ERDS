@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+    <meta name="theme-color" content="#1B2A38">
+    <title>ERDS Responder</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <p id="notice" role="alert" hidden></p>
+
+    <form id="login" hidden>
+        <h1>ERDS Responder</h1>
+        <label>Username <input id="username" autocomplete="username" autocapitalize="none" required></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary">Log in</button>
+    </form>
+
+    <main id="home" hidden>
+        <header>
+            <div>
+                <strong id="name"></strong>
+                <span id="vehicle"></span>
+            </div>
+            <button id="logout">Log out</button>
+        </header>
+
+        <section id="waiting">
+            <p id="waiting-text"></p>
+        </section>
+
+        <section id="incident" hidden>
+            <p><span id="priority"></span> <span id="number"></span></p>
+            <h1 id="type"></h1>
+            <p id="address"></p>
+            <p id="description"></p>
+            <p id="caller"></p>
+
+            <div class="links">
+                <a id="navigate" target="_blank" rel="noopener noreferrer">🧭 Google Maps</a>
+                <a id="call">📞 Call</a>
+            </div>
+
+            <p>Status: <strong id="status"></strong></p>
+            <button id="next" class="primary"></button>
+            <button id="clear">Clear from incident</button>
+        </section>
+
+        <footer>
+            <button id="share" aria-pressed="false">📍 Share my location</button>
+            <p id="share-text"></p>
+        </footer>
+    </main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Leave everything out, then add what the server needs.
+# This keeps .env, backups and the desktop app out of the image.
+*
+!app
+!migrations
+!mobile
+!scripts
+!alembic.ini
+!requirements-server.txt
+**/__pycache__

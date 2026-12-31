@@ -28,6 +28,8 @@ This project is being developed as both a portfolio project and a large-scale so
 - Vehicle Tracking with Live Updates (WebSockets)
 - Dashboard, Response Time Reports and CSV Export
 - Account Management
+- Responder Web App for Phones
+- Docker Setup with HTTPS
 - Database Migrations (Alembic)
 - REST API Foundation
 - PyQt6 Dispatcher Console
@@ -36,7 +38,7 @@ This project is being developed as both a portfolio project and a large-scale so
 
 ### Planned Features
 
-- Mobile Responder Application
+- Native Responder App, to share locations while the phone is locked
 
 ---
 
@@ -60,8 +62,9 @@ Development
 - Jira
 - VS Code
 
-Future
+Deployment
 - Docker
+- Caddy
 
 ---
 
@@ -70,12 +73,7 @@ Future
 Run these from the `backend` folder, with the virtual environment active.
 
 1. Install the dependencies: `pip install -r requirements.txt`
-2. Create a `.env` file with your PostgreSQL address and a random secret key:
-
-   ```
-   DATABASE_URL=postgresql://user:password@localhost:5432/erds
-   SECRET_KEY=<output of: python -c "import secrets; print(secrets.token_hex(32))">
-   ```
+2. Copy `.env.example` to `.env`, then fill in `DATABASE_URL` and `SECRET_KEY`
 
 3. Create or update the database tables: `alembic upgrade head`
 4. Create the admin account: `python -m scripts.create_admin`
@@ -94,7 +92,33 @@ Run the tests with `python -m pytest`. They use a temporary database, never the 
 |---|---|
 | admin | Everything, including managing accounts |
 | dispatcher | Dispatcher console, incidents, vehicles, responders, dispatching, map and tracker |
-| responder | Can log in and send the location of their vehicle |
+| responder | Responder app: their own incident, its status, and the location of their vehicle |
+
+### Responder app
+
+Responders open `/app/` on the server in their phone's browser, and can add it to their home screen. It shows the incident their vehicle is assigned to, lets them update its status, and shares their location.
+
+- First give the responder a login on the Settings page, then enter it under "Login account" on the Responders page.
+- Phones only allow location sharing over HTTPS, so use the Docker setup below. `http://localhost:8000/app/` also works, but only on the same computer as the server.
+- Sharing stops when the phone is locked or the app is in the background. The app keeps the screen on while sharing.
+- The navigation button opens Google Maps, which then receives the incident's position.
+- A login lasts up to 12 hours while the app is open.
+
+### Running with Docker
+
+This starts PostgreSQL, the server, and Caddy for HTTPS. Its database is separate from the one in `DATABASE_URL`.
+
+1. In `.env`, fill in `SECRET_KEY` and `POSTGRES_PASSWORD`, and set `ERDS_ADDRESS` to your domain name.
+2. Point the domain at the server, and open ports 80 and 443. Caddy then gets a certificate by itself.
+3. Start everything: `docker compose up --build --detach --wait`
+4. Create the admin account: `docker compose exec api python -m scripts.create_admin`
+5. Log in to the dispatcher console with the server address `https://<your domain>`. On the server itself, `http://localhost:8000` works too.
+
+Without a domain, leave `ERDS_ADDRESS` as `localhost` to try it on one computer. The browser will warn about the certificate, because Caddy signs it itself.
+
+A computer that only runs the dispatcher console needs just `pip install -r desktop/requirements.txt`.
+
+Back up the database regularly: `docker compose exec -T db pg_dump -U erds -Fc erds > erds.dump`
 
 ### How dispatching works
 
@@ -126,6 +150,7 @@ Run the tests with `python -m pytest`. They use a temporary database, never the 
 backend/
 ├── app/            API
 ├── desktop/        PyQt6 dispatcher console
+├── mobile/         Responder web app
 ├── migrations/     Database migrations
 ├── scripts/
 ├── tests/
