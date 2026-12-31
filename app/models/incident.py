@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Float, Integer, String
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -27,4 +27,13 @@ class Incident(Base):
         onupdate=func.now(),
     )
 
+    # Set when a subscriber sent this from their phone
+    subscriber_id = Column(Integer, ForeignKey("subscribers.id"), index=True)
+    cancelled_at = Column(DateTime(timezone=True))
+
     assignments = relationship("Assignment", back_populates="incident")
+    subscriber = relationship("Subscriber")
+
+    @property
+    def subscriber_name(self) -> str | None:
+        return self.subscriber.full_name if self.subscriber else None

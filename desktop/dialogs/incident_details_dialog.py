@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 
 from PyQt6.QtCore import Qt
 
+from services.formatting import kind
 from widgets.location_field import LocationField
 
 class IncidentDetailsDialog(QDialog):
@@ -42,7 +43,7 @@ class IncidentDetailsDialog(QDialog):
 
         form.addRow(
             "Incident Type:",
-            QLabel(incident["incident_type"])
+            QLabel(kind(incident))
         )
 
         # Editable fields

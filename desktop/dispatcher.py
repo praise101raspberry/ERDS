@@ -26,6 +26,7 @@ from pages.dashboard import DashboardPage
 from pages.incidents import IncidentsPage
 from pages.dispatch import DispatchPage
 from pages.responders import RespondersPage
+from pages.subscribers import SubscribersPage
 from pages.vehicles import VehiclesPage
 from pages.reports import ReportsPage
 from pages.settings import SettingsPage
@@ -118,6 +119,7 @@ class DispatcherWindow(QMainWindow):
             "Map",
             "Responders",
             "Vehicles",
+            "Subscribers",
             "Reports",
             "Settings",
 
@@ -141,6 +143,7 @@ class DispatcherWindow(QMainWindow):
         self.map_page = MapPage(self.api)
         responders = RespondersPage(self.api)
         vehicles = VehiclesPage(self.api)
+        subscribers = SubscribersPage(self.api)
         reports = ReportsPage(self.api)
         self.settings_page = SettingsPage(self.api, user)
 
@@ -150,6 +153,7 @@ class DispatcherWindow(QMainWindow):
         self.pages.addWidget(self.map_page)
         self.pages.addWidget(responders)
         self.pages.addWidget(vehicles)
+        self.pages.addWidget(subscribers)
         self.pages.addWidget(reports)
         self.pages.addWidget(self.settings_page)
 
@@ -166,8 +170,9 @@ class DispatcherWindow(QMainWindow):
             "Map": 3,
             "Responders": 4,
             "Vehicles": 5,
-            "Reports": 6,
-            "Settings": 7,
+            "Subscribers": 6,
+            "Reports": 7,
+            "Settings": 8,
         }
 
         self.pages.setCurrentIndex(pages[page])

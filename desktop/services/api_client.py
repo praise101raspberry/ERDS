@@ -129,6 +129,18 @@ class APIClient:
     def update_responder(self, responder_id, data):
         return self._request("PUT", f"/responders/{responder_id}", data)
 
+    def get_subscribers(self):
+        return self._request("GET", "/subscribers/")
+
+    def get_available_subscriber_logins(self):
+        return self._request("GET", "/subscribers/available-logins")
+
+    def create_subscriber(self, data):
+        return self._request("POST", "/subscribers/", data)
+
+    def update_subscriber(self, subscriber_id, data):
+        return self._request("PUT", f"/subscribers/{subscriber_id}", data)
+
     def get_active_assignments(self):
         return self._request("GET", "/assignments/?active=true")
 

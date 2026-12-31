@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+    <meta name="theme-color" content="#121215">
+    <title>Siyeza</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <p id="notice" role="alert" hidden></p>
+
+    <form id="login" hidden>
+        <img class="logo" src="icons/logo.svg" alt="">
+        <h1>Siyeza</h1>
+        <p class="center">Log in once. You stay logged in, so help is one button away.</p>
+        <label>Username <input id="username" autocomplete="username" autocapitalize="none" required></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary">Log in</button>
+    </form>
+
+    <main id="home" hidden>
+        <header>
+            <div>
+                <strong id="name"></strong>
+                <span id="address"></span>
+            </div>
+            <button id="logout">Log out</button>
+        </header>
+
+        <section id="ready" hidden>
+            <button id="panic" class="hold" data-kind="panic"><b>HELP</b><span>Hold for 2 seconds</span></button>
+            <p class="center">Or hold one of these for 2 seconds:</p>
+            <div class="kinds">
+                <button class="hold" data-kind="medical">Medical</button>
+                <button class="hold" data-kind="fire">Fire</button>
+                <button class="hold" data-kind="suspicious">Suspicious activity</button>
+            </div>
+            <button id="allow" hidden>Allow location, so guards can find you</button>
+        </section>
+
+        <section id="alert" hidden>
+            <h1 id="headline" aria-live="assertive"></h1>
+            <p id="detail"></p>
+            <ul id="units"></ul>
+            <p id="number"></p>
+            <button id="cancel">I am safe: cancel the alert</button>
+        </section>
+
+        <a id="call" class="call" hidden><img src="icons/phone.svg" alt=""><span id="call-text"></span></a>
+
+        <details>
+            <summary>How to use this app</summary>
+            <ol>
+                <li>In an emergency, press and hold <b>HELP</b> for 2 seconds. The button fills up, and your phone vibrates if it can.</li>
+                <li>Wait for <b>“The control room has your alert”</b>. Until you see it, your alert has not arrived: phone instead.</li>
+                <li>Keep the app open to see when a vehicle is on its way and how far it is.</li>
+                <li>If it was a mistake, cancel it. The control room may still phone you, to be sure you are safe.</li>
+            </ol>
+            <p><b>Before you need it:</b> add this page to your home screen, allow location, and check that the address above is right.</p>
+            <p><b>It cannot work without internet</b>, or while your phone is locked. If nobody answers, phone.</p>
+        </details>
+    </main>
+</body>
+</html>

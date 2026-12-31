@@ -11,6 +11,7 @@ import theme
 from dialogs.incident_details_dialog import IncidentDetailsDialog
 
 from services.api_client import APIError
+from services.formatting import kind
 from services.urgency import open_first
 from dialogs.new_incident_dialog import NewIncidentDialog
 from widgets.data_table import DataTable
@@ -76,7 +77,7 @@ class IncidentsPage(QWidget):
 
         self.table = DataTable([
             ("Incident No", lambda i: i["incident_number"]),
-            ("Type", lambda i: i["incident_type"]),
+            ("Type", kind),
             ("Priority", lambda i: i["priority"]),
             ("Status", lambda i: i["status"] or ""),
             ("Caller", lambda i: i["caller_name"]),

@@ -3,7 +3,15 @@
 import math
 import random
 
-from scripts.demo.data import BASE, CALLOUTS, GUARD, OPENING, OPERATOR, UNITS
+from scripts.demo.data import (
+    BASE,
+    CALLOUTS,
+    GUARD,
+    OPENING,
+    OPERATOR,
+    PHONE_USERS,
+    UNITS,
+)
 
 TICK_SECONDS = 2
 
@@ -92,9 +100,10 @@ class Guard:
 
 
 class Story:
-    def __init__(self, client, password: str):
+    def __init__(self, client, password: str, phone_password: str):
         self.client = client
         self.password = password
+        self.phone_password = phone_password
         self.tokens = {}
         self.ticks = 0
         self.next_callout = len(OPENING)
@@ -108,8 +117,11 @@ class Story:
 
         for _ in range(2):
             if username not in self.tokens:
+                password = (
+                    self.phone_password if username in PHONE_USERS else self.password
+                )
                 login = self.client.post("/auth/login", json={
-                    "username": username, "password": self.password
+                    "username": username, "password": password
                 })
 
                 if not login.is_success:
@@ -175,7 +187,7 @@ class Story:
             "incident_type": kind,
             "priority": priority,
             "caller_name": caller,
-            "caller_phone": "012 555 0100",
+            "caller_phone": "",
             "address": address,
             "description": description,
             "latitude": position[0],

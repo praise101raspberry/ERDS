@@ -59,6 +59,7 @@ All people, addresses and incidents shown are made up.
 - Dashboard, Response Time Reports and CSV Export
 - Account Management
 - Responder Web App for Phones
+- Subscriber Web App with a Panic Button
 - Docker Setup with HTTPS
 - Database Migrations (Alembic)
 - REST API Foundation
@@ -116,9 +117,13 @@ Admins manage the other accounts on the Settings page of the dispatcher console.
 
 Run the tests with `python -m pytest`. They use a temporary database, never the one in `.env`.
 
+### How to use it
+
+[How to use Siyeza](docs/how-to-use.md) explains the app for clients, guards, operators and admins.
+
 ### Demo
 
-`python -m scripts.demo` opens the console with a made-up security company: a month of history, vehicles that move, and new callouts to dispatch. It uses its own temporary database, which is deleted when you close the window, and never the one in `.env`.
+`python -m scripts.demo` opens the console with a made-up security company: a month of history, vehicles that move, and new callouts to dispatch. It uses its own temporary database, which is deleted when you close the window, and never the one in `.env`. Add `--phone` to try the guard's and client's apps on a phone on the same Wi-Fi.
 
 ### Roles
 
@@ -127,6 +132,7 @@ Run the tests with `python -m pytest`. They use a temporary database, never the 
 | admin | Everything, including managing accounts |
 | dispatcher | Dispatcher console, incidents, vehicles, responders, dispatching, map and tracker |
 | responder | Responder app: their own incident, its status, and the location of their vehicle |
+| subscriber | Subscriber app: sending an alert, and following their own alert |
 
 ### Responder app
 
@@ -138,6 +144,16 @@ Responders open `/app/` on the server in their phone's browser, and can add it t
 - The navigation button opens Google Maps, which then receives the incident's position.
 - A login lasts up to 12 hours while the app is open.
 - If a phone is lost, reset the responder's password on the Settings page. This ends their logins on every device.
+
+### Subscriber app
+
+Clients open `/help/` on the server, log in once, and hold a button to send an alert. It becomes an ordinary incident, marked "(app)", with their details filled in.
+
+- Give the client a login with the role subscriber on the Settings page, then add them on the Subscribers page.
+- Set `CONTROL_ROOM_PHONE` in `.env` to your control room's number. The app shows it as a call button.
+- Phones only share their location over HTTPS. Without it, the alert uses the saved address and says so.
+- A cancelled alert stays open until a dispatcher closes it, because someone could be forced to cancel.
+- It is a web app: it needs internet, and cannot work while the phone is locked.
 
 ### Running with Docker
 
@@ -186,6 +202,7 @@ backend/
 ├── app/            API
 ├── desktop/        PyQt6 dispatcher console
 ├── mobile/         Responder web app
+├── subscriber/     Subscriber web app
 ├── migrations/     Database migrations
 ├── scripts/
 ├── tests/

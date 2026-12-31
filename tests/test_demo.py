@@ -18,9 +18,9 @@ def demo(client, db_factory, add_user):
 
     with db_factory() as db:
         password_hash = db.query(User).one().hashed_password
-        data.seed(db, datetime.now(timezone.utc), password_hash)
+        data.seed(db, datetime.now(timezone.utc), password_hash, password_hash)
 
-    return story.Story(client, PASSWORD)
+    return story.Story(client, PASSWORD, PASSWORD)
 
 
 def open_incidents(demo):
@@ -92,3 +92,19 @@ def test_the_presenters_guard_is_left_alone(demo, db_factory):
         [vehicle] = db.query(Vehicle).filter_by(call_sign=data.GUARD_VEHICLE)
         start = data.UNITS[data.GUARD_VEHICLE][3]
         assert (vehicle.latitude, vehicle.longitude) == start
+
+
+def test_a_client_can_ask_for_help_in_the_demo(demo):
+    answer = demo.send("POST", "/alerts/", data.CLIENT, {"kind": "panic"})
+    assert answer.status_code == 204
+
+    [alert] = [i for i in open_incidents(demo) if i["subscriber_name"]]
+    dispatch(demo, alert["id"], "ALPHA-2")
+    seen = set()
+
+    for _ in range(60):
+        demo.tick()
+        mine = demo.send("GET", "/alerts/mine", data.CLIENT).json()["alert"]
+        seen.add(mine and mine["status"])
+
+    assert seen == {"Assigned", "En Route", "On Scene", None}

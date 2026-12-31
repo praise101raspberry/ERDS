@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -77,3 +78,6 @@ class IncidentResponse(BaseModel):
     status: str | None
     latitude: float | None
     longitude: float | None
+    # Only for alerts sent from the subscriber app
+    subscriber_name: str | None
+    cancelled_at: datetime | None

@@ -21,7 +21,10 @@ LOCATION = {"latitude": -25.7, "longitude": 28.2}
 NEW_USER = {"username": "new", "email": "new@example.com", "password": PASSWORD}
 
 STAFF = {"admin", "dispatcher"}
-EVERYONE = STAFF | {"responder"}
+EVERYONE = STAFF | {"responder", "subscriber"}
+SUBSCRIBER = {
+    "full_name": "Test Client", "phone": "000", "address": "1 Test Street"
+}
 
 ROUTES = [
     ("GET", "/incidents/", None, STAFF),
@@ -50,6 +53,14 @@ ROUTES = [
     ("GET", "/responders/available-logins", None, STAFF),
     ("POST", "/responders/", RESPONDER, STAFF),
     ("PUT", "/responders/1", RESPONDER, STAFF),
+    ("GET", "/subscribers/", None, STAFF),
+    ("GET", "/subscribers/available-logins", None, STAFF),
+    ("POST", "/subscribers/", SUBSCRIBER, STAFF),
+    ("PUT", "/subscribers/1", SUBSCRIBER, STAFF),
+    ("GET", "/alerts/mine", None, {"subscriber"}),
+    ("POST", "/alerts/", {"kind": "panic"}, {"subscriber"}),
+    ("PUT", "/alerts/location", {**LOCATION, "accuracy": 5}, {"subscriber"}),
+    ("PUT", "/alerts/cancel", None, {"subscriber"}),
     ("GET", "/assignments/", None, STAFF),
     ("POST", "/assignments/", {"incident_id": 1, "vehicle_ids": [1]}, STAFF),
     ("PUT", "/assignments/1/status", {"status": "En Route"}, STAFF),

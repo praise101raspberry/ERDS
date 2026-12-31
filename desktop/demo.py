@@ -20,6 +20,9 @@ def main():
     api.base_url = address
     window = DispatcherWindow(api, api.login(username, password))
 
+    # Nobody knows this password, so log in again by itself when a login expires
+    api.on_session_expired = lambda: bool(api.login(username, password))
+
     # So that nobody mistakes it for the real thing
     window.setWindowTitle(f"{theme.NAME} demo: all data is made up")
     window.statusBar().insertPermanentWidget(0, QLabel("DEMO: all data is made up"))

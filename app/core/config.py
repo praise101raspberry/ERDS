@@ -31,3 +31,7 @@ GEOCODER_URL = os.getenv(
     "GEOCODER_URL", "https://nominatim.openstreetmap.org/search"
 )
 GEOCODER_COUNTRY = os.getenv("GEOCODER_COUNTRY", "za")
+
+# The number subscribers can call from their app. 112 works on every cellphone in
+# South Africa. Set it to nothing to leave the button out.
+CONTROL_ROOM_PHONE = os.getenv("CONTROL_ROOM_PHONE", "112")

@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import QComboBox, QLineEdit
 from dialogs.form_dialog import FormDialog
 from services.api_client import APIError
 
-ROLES = ["responder", "dispatcher", "admin"]
+ROLES = ["responder", "subscriber", "dispatcher", "admin"]
 
 
 def password_input():

@@ -7,12 +7,14 @@ from app.routers import auth
 from app.routers.incidents import router as incidents_router
 from app.routers import map
 from app.routers import (
+    alerts,
     assignments,
     geocode,
     live,
     reports,
     responder_app,
     responders,
+    subscribers,
     tracker,
     vehicles,
 )
@@ -34,9 +36,14 @@ app.include_router(geocode.router)
 app.include_router(live.router)
 app.include_router(reports.router)
 app.include_router(responder_app.router)
+app.include_router(subscribers.router)
+app.include_router(alerts.router)
 
 # The web app responders use on their phones
 app.mount("/app", StaticFiles(directory=BASE_DIR / "mobile", html=True))
+
+# The web app subscribers use to ask for help
+app.mount("/help", StaticFiles(directory=BASE_DIR / "subscriber", html=True))
 
 @app.get("/")
 def root():

@@ -9,6 +9,7 @@ class Role(str, Enum):
     ADMIN = "admin"
     DISPATCHER = "dispatcher"
     RESPONDER = "responder"
+    SUBSCRIBER = "subscriber"
 
 
 class User(Base):

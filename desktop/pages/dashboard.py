@@ -2,6 +2,7 @@ from PyQt6.QtCore import QDateTime, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
 import theme
+from services.formatting import kind
 from services.urgency import urgency
 from widgets.data_table import DataTable
 from widgets.map_view import MapView, move_vehicle, show_live_map
@@ -44,7 +45,7 @@ class DashboardPage(Page):
 
         self.incidents = DataTable([
             ("Priority", lambda i: i["priority"]),
-            ("Type", lambda i: i["incident_type"]),
+            ("Type", kind),
             ("Address", lambda i: i["address"]),
             ("Status", lambda i: i["status"] or ""),
         ])

@@ -1,6 +1,6 @@
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
-from services.formatting import local_time
+from services.formatting import kind, local_time
 from services.urgency import urgency
 from widgets.data_table import DataTable
 from widgets.page import Page
@@ -13,7 +13,7 @@ class DispatchPage(Page):
 
         self.incidents = DataTable([
             ("Incident", lambda i: i["incident_number"]),
-            ("Type", lambda i: i["incident_type"]),
+            ("Type", kind),
             ("Priority", lambda i: i["priority"]),
             ("Status", lambda i: i["status"] or ""),
             ("Address", lambda i: i["address"]),

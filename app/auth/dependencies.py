@@ -26,10 +26,17 @@ def find_token_user(payload: dict | None, db: Session) -> User | None:
 
     user = db.query(User).filter(User.username == username).first()
 
-    if user and payload.get("password_mark") == password_mark(user.hashed_password):
-        return user
+    if user is None:
+        return None
 
-    return None
+    if payload.get("password_mark") != password_mark(user.hashed_password):
+        return None
+
+    # Subscriber logins last for weeks, so they end if the account becomes more
+    if payload.get("role") == Role.SUBSCRIBER.value != user.role:
+        return None
+
+    return user
 
 
 def get_current_user(

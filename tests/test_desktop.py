@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import QApplication, QLineEdit, QWidget
 from dialogs.account_dialogs import ChangePasswordDialog, NewAccountDialog, RoleDialog
 from dialogs.responder_dialog import ResponderDialog
 from dialogs.new_incident_dialog import NewIncidentDialog
+from dialogs.subscriber_dialog import SubscriberDialog
 from dialogs.vehicle_dialog import SERVICES, VehicleDialog
 import dispatcher as console
 import theme
@@ -34,6 +35,7 @@ from pages.map import MapPage
 from pages.reports import ReportsPage
 from pages.responders import RespondersPage
 from pages.settings import SettingsPage
+from pages.subscribers import SubscribersPage
 from pages.vehicles import VehiclesPage
 from services.api_client import APIClient, APIError
 from services.formatting import duration
@@ -290,6 +292,41 @@ def test_vehicle_and_responder_pages(dispatcher, add_user):
     assert rows(vehicles.table) == [["AMB-1", "EMS", "Available", "", "Test Medic"]]
 
 
+def test_subscribers_page_and_their_alerts(dispatcher, add_user, client, token_for):
+    add_user("client", "subscriber")
+    page = SubscribersPage(dispatcher)
+    page.refresh()
+
+    dialog = SubscriberDialog(dispatcher, dispatcher.create_subscriber, page.logins)
+    dialog.full_name.setText("Test Client")
+    dialog.phone.setText("000")
+    dialog.address.setText("1 Test Street")
+    dialog.location.set_position([-25.7, 28.2])
+    dialog.username.setCurrentText("client")
+    dialog.submit()
+    assert dialog.error_label.text() == ""
+
+    page.refresh()
+    assert rows(page.table) == [
+        ["Test Client", "000", "1 Test Street", "client", "Active"]
+    ]
+
+    # Editing starts from the saved values
+    saved = page.table.record(0)
+    dialog = SubscriberDialog(dispatcher, None, page.logins, saved)
+    assert dialog.data() == {key: saved[key] for key in dialog.data()}
+
+    # An alert is easy to recognise, and so is a cancelled one
+    headers = {"Authorization": f"Bearer {token_for('client')}"}
+    client.post("/alerts/", json={"kind": "panic"}, headers=headers)
+    incidents = IncidentsPage(dispatcher)
+    assert rows(incidents.table)[0][1] == "Panic Button (app)"
+
+    client.put("/alerts/cancel", headers=headers)
+    incidents.refresh()
+    assert rows(incidents.table)[0][1] == "Panic Button (cancelled in app)"
+
+
 def test_location_field(dispatcher):
     address = QLineEdit("1 Test Street")
     incident = {"latitude": -25.7, "longitude": 28.2}
@@ -396,7 +433,7 @@ def test_every_priority_and_status_has_a_colour():
     assert set(theme.PRIORITIES) == {priority.value for priority in Priority}
 
     vehicle_only = {"Available", "Out of Service"}
-    duty = {"On duty", "Off duty"}
+    duty = {"On duty", "Off duty", "Active", "Suspended"}
     assert set(theme.STATUSES) == {s.value for s in Status} | vehicle_only | duty
 
 

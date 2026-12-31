@@ -27,6 +27,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       GEOCODER_URL: ${GEOCODER_URL-https://nominatim.openstreetmap.org/search}
       GEOCODER_COUNTRY: ${GEOCODER_COUNTRY-za}
+      CONTROL_ROOM_PHONE: ${CONTROL_ROOM_PHONE-112}
     ports:
       # Only this computer can use this address. Everyone else goes through Caddy
       - "127.0.0.1:${API_PORT:-8000}:8000"

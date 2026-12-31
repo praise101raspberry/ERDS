@@ -1,9 +1,6 @@
-from datetime import datetime
-from uuid import uuid4
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.auth.dependencies import require_dispatcher
 from app.dependencies.database import get_db
@@ -15,6 +12,7 @@ from app.schemas.incident import (
     Status,
 )
 from app.services.dispatch import change_incident_status, lock_incident
+from app.services.incidents import log_incident
 from app.services.live import announce_changes
 
 router = APIRouter(
@@ -60,22 +58,7 @@ def update_incident(
 
 @router.post("/", response_model=IncidentResponse)
 def create_incident(data: IncidentCreate, db: Session = Depends(get_db)):
-
-    incident = Incident(
-        **data.model_dump(mode="json"),
-        # Placeholder: the real number needs the id the database assigns
-        incident_number=uuid4().hex[:30],
-        status=Status.NEW.value,
-    )
-
-    db.add(incident)
-    db.flush()
-
-    # The id is unique, so the number is too, however many arrive at once
-    incident.incident_number = (
-        f"INC-{datetime.now().strftime('%Y%m%d')}-{incident.id:06d}"
-    )
-
+    incident = log_incident(db, **data.model_dump(mode="json"))
     db.commit()
     db.refresh(incident)
 
@@ -84,7 +67,7 @@ def create_incident(data: IncidentCreate, db: Session = Depends(get_db)):
 
 @router.get("/", response_model=list[IncidentResponse])
 def get_incidents(active: bool = False, db: Session = Depends(get_db)):
-    query = db.query(Incident)
+    query = db.query(Incident).options(selectinload(Incident.subscriber))
 
     if active:
         # Older rows may have no status. SQL would leave them out of a plain !=

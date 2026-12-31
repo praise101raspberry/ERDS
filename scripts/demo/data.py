@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models.fleet import Assignment, Responder, Vehicle
 from app.models.incident import Incident
+from app.models.subscriber import Subscriber
 from app.models.user import User
 
 OPERATOR = "operator"
@@ -14,6 +15,10 @@ OPERATOR = "operator"
 # Its status is left alone, so the person showing the demo can use its phone app
 GUARD = "guard"
 GUARD_VEHICLE = "BRAVO-2"
+
+# Uses the subscriber app
+CLIENT = "client"
+PHONE_USERS = {GUARD, CLIENT}
 
 # Everything stays within what the small map on the Dashboard shows
 BASE = (-25.7500, 28.2330)
@@ -66,7 +71,7 @@ def add_incident(db: Session, callout: tuple, created_at: datetime, status: str)
         incident_type=kind,
         priority=priority,
         caller_name=caller,
-        caller_phone="012 555 0100",
+        caller_phone="",
         address=address,
         description=description,
         latitude=latitude,
@@ -114,12 +119,16 @@ def add_history(db: Session, vehicles: dict, now: datetime) -> None:
         created_at += timedelta(hours=chance.uniform(1.5, 6))
 
 
-def seed(db: Session, now: datetime, password_hash: str) -> None:
+def seed(
+    db: Session, now: datetime, password_hash: str, phone_password_hash: str
+) -> None:
     def add_user(username, role):
         user = User(
             username=username,
             email=f"{username}@example.com",
-            hashed_password=password_hash,
+            hashed_password=(
+                phone_password_hash if username in PHONE_USERS else password_hash
+            ),
             role=role,
         )
         db.add(user)
@@ -144,12 +153,21 @@ def seed(db: Session, now: datetime, password_hash: str) -> None:
         for number, name in enumerate(crew):
             db.add(Responder(
                 full_name=name,
-                phone="012 555 0101",
+                phone="",
                 service=service,
                 vehicle_id=vehicle.id,
                 user_id=add_user(login, "responder").id if number == 0 else None,
             ))
 
+    db.add(Subscriber(
+        full_name="Sample Client",
+        phone="Demo",
+        address="40 Sample Street, Hillcrest",
+        latitude=-25.7575,
+        longitude=28.2430,
+        notes="Gate code 1234. Friendly dog.",
+        user_id=add_user(CLIENT, "subscriber").id,
+    ))
     db.add(Vehicle(call_sign="ALPHA-4", service=SECURITY, in_service=False))
     add_history(db, vehicles, now)
 

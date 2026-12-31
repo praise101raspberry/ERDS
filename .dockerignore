@@ -4,6 +4,7 @@
 !app
 !migrations
 !mobile
+!subscriber
 !scripts
 !alembic.ini
 !requirements-server.txt

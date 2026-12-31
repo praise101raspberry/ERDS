@@ -26,3 +26,15 @@ def duration(seconds):
         return f"{hours} h {minutes:02} min"
 
     return f"{minutes} min {seconds:02} s"
+
+
+def kind(incident):
+    """The type of an incident, and whether it came from the subscriber app."""
+
+    if incident["cancelled_at"]:
+        return f"{incident['incident_type']} (cancelled in app)"
+
+    if incident["subscriber_name"]:
+        return f"{incident['incident_type']} (app)"
+
+    return incident["incident_type"]

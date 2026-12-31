@@ -52,6 +52,8 @@ STATUSES = {
     "Out of Service": GREY,
     "On duty": GREEN,
     "Off duty": GREY,
+    "Active": GREEN,
+    "Suspended": GREY,
 }
 
 STYLE = f"""
