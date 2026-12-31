@@ -1,7 +1,11 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.core.config import BASE_DIR
+from app.dependencies.database import get_db
 from app.api.v1.router import api_router
 from app.routers import auth
 from app.routers.incidents import router as incidents_router
@@ -52,8 +56,14 @@ def root():
     }
 
 @app.get("/health")
-def health():
+def health(db: Session = Depends(get_db)):
+    """Used by Docker and by monitoring, so it must notice a broken database."""
+
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="The database is not available")
+
     return {
         "status": "healthy"
     }
-    

@@ -169,7 +169,9 @@ Without a domain, leave `ERDS_ADDRESS` as `localhost` to try it on one computer.
 
 A computer that only runs the dispatcher console needs just `pip install -r desktop/requirements.txt`.
 
-Back up the database regularly: `docker compose exec -T db pg_dump -U erds -Fc erds > erds.dump`
+The `backup` service backs up the database every day into `backups/`, and test restores each one. `sudo scripts/server/restore.sh backups/<file>` goes back to a backup.
+
+To put Siyeza on a server, follow [Going live](docs/go-live.md). `scripts/server/setup.sh` does most of the work.
 
 ### How dispatching works
 

@@ -27,3 +27,6 @@ htmlcov/
 
 # macOS/Linux
 .DS_Store
+
+# Database backups hold personal information
+backups/

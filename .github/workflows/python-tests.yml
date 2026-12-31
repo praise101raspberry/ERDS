@@ -60,6 +60,68 @@ jobs:
           test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://localhost/incidents/)" = 401
           docker compose exec -T api alembic check
 
+      - name: Back Up and Restore
+        run: |
+          count() { docker compose exec -T db psql -U erds -qAtc "SELECT count(*) FROM users"; }
+          add() { docker compose exec -T db psql -U erds -qc "INSERT INTO users (username, email, hashed_password) VALUES ('$1', '$1', '!')"; }
+          add before
+          docker compose exec -T backup sh /scripts/backup.sh once
+          file=$(sudo sh -c 'ls -t backups/*.dump | head -1')
+          add after
+          test "$(count)" = 2
+          echo RESTORE | sudo scripts/server/restore.sh "$file"
+          test "$(count)" = 1
+          curl --insecure --fail https://localhost/health
+
       - name: Show Logs
         if: failure()
         run: docker compose logs
+
+  server:
+    # Runs the real setup script on this throwaway machine
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Refuse to Lock Everybody Out
+        run: |
+          sudo rm -f /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys
+          if sudo bash scripts/server/setup.sh localhost; then exit 1; fi
+
+      - name: Set Up the Server Twice
+        run: |
+          ssh-keygen -q -t ed25519 -N "" -f key
+          sudo install -d -m 700 /root/.ssh
+          sudo install -m 600 key.pub /root/.ssh/authorized_keys
+          git switch --create ci-test
+          sudo git config --global --add safe.directory '*'
+          export SIYEZA_SOURCE=$PWD SIYEZA_BRANCH=ci-test
+          sudo --preserve-env=SIYEZA_SOURCE,SIYEZA_BRANCH bash scripts/server/setup.sh localhost 0100000000
+          sudo cp /opt/siyeza/.env settings
+          sudo --preserve-env=SIYEZA_SOURCE,SIYEZA_BRANCH bash scripts/server/setup.sh localhost
+          sudo cmp /opt/siyeza/.env settings
+
+      - name: Check the Server
+        run: |
+          curl --insecure --fail https://localhost/health
+          ssh -i key -o StrictHostKeyChecking=accept-new root@localhost true
+          sudo sshd -T | grep -x "passwordauthentication no"
+          sudo ufw status | grep -E "^443/tcp +ALLOW"
+          test "$(sudo stat -c %a /opt/siyeza/.env)" = 600
+          systemctl is-active siyeza-offsite.timer
+          sudo sh -c 'ls /opt/siyeza/backups/*.dump'
+
+      - name: Copy Backups and Update
+        run: |
+          sudo sed -i "s#^OFFSITE_REMOTE=.*#OFFSITE_REMOTE=/tmp/offsite#" /opt/siyeza/.env
+          sudo systemctl start siyeza-offsite
+          sudo sh -c 'ls /tmp/offsite/*.dump'
+          sudo /opt/siyeza/scripts/server/update.sh
+
+      - name: Show Logs
+        if: failure()
+        run: cd /opt/siyeza && sudo docker compose logs
